@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Montserrat', 'Tajawal', sans-serif;
+  }
+}
+
+.font-arabic-serif {
+  font-family: 'Amiri', serif;
+}
+
+.font-arabic-sans {
+  font-family: 'Tajawal', sans-serif;
+}
+
+.font-english-serif {
+  font-family: 'Cormorant Garamond', serif;
+}
+
+.font-english-sans {
+  font-family: 'Montserrat', sans-serif;
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #8b6a3e 0%, #c8a26a 45%, #7c5c33 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
