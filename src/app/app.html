@@ -11,23 +11,36 @@
     />
   }
 
-  <!-- REPLAY BUTTON — shown in top right ONLY after Open Invitation is tapped -->
+  <!-- TOP-RIGHT CONTROLS (Audio & Replay) — shown ONLY after Open Invitation is tapped -->
   @if (hasStarted()) {
-    <button
-      type="button"
-      (click)="replayIntro()"
-      title="Replay car animation"
-      class="fixed top-3.5 right-3.5 z-50 flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/85 px-3 py-1.5 text-[11px] font-medium text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]"
-    >
-      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
-      </svg>
-      <span>Replay</span>
-    </button>
+    <div class="fixed top-3.5 right-3.5 z-50 flex items-center gap-2">
+      <button type="button" (click)="toggleAudio()" [title]="isMuted() ? 'Unmute music' : 'Mute music'"
+        class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/85 p-1.5 text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]">
+        @if (isMuted()) {
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+        </svg>
+        } @else {
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        }
+      </button>
+    
+      <button type="button" (click)="replayIntro()" title="Replay car animation"
+        class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/85 px-3 py-1.5 text-[11px] font-medium text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
+        </svg>
+        <span>Replay</span>
+      </button>
+    </div>
   }
 
   <!-- SECTION 1: COVER / HERO -->
   <section
+    #coverSection
     class="section-card flex flex-col items-center justify-center px-10 text-center"
     style="background-image: url('assets/bg-cover.webp')"
   >
@@ -112,7 +125,7 @@
             بارك الله لهما وبارك عليهما وجمع بينهما في خير
           </p>
           <p class="font-english-sans text-[9px] tracking-[0.12em] text-[#8b6a3e] uppercase">
-            May Allah bestow blessings upon them to live in welfare &amp; harmony
+            May Allah bestow blessings upon them to <br>live in welfare &amp; harmony
           </p>
         </div>
 
@@ -515,7 +528,7 @@
         />
 
         <!-- No children note -->
-        <div>
+        <div class="-mt-4">
           <p class="font-arabic-sans text-sm font-bold text-[#7c5c33]" dir="rtl">
             يرجى عدم اصطحاب الأطفال
           </p>
@@ -527,7 +540,7 @@
         <!-- Bottom-Right Monogram Signature -->
         <div class="mt-2 flex w-full justify-end pr-2">
           <div class="flex flex-col items-center">
-            <img src="assets/logo.png" alt="Monogram" class="w-16 select-none" />
+            <img src="assets/logo.png" alt="Monogram" class="w-14 select-none" />
             <p class="font-arabic-serif gold-gradient-text mt-1 text-2xl font-bold" dir="rtl">
               أمجد ونور
             </p>
@@ -539,7 +552,7 @@
 
       <!-- Couple Speech Bubble (pops up above couple's head after car parks & couple looks up) -->
       <div
-        class="couple-bubble pointer-events-none absolute bottom-[27%] left-5 z-30 max-w-[235px] px-4 py-2.5 text-center"
+        class="couple-bubble pointer-events-none absolute bottom-[23%] left-3 z-30 max-w-[185px] px-3 py-2 text-center"
         [class.opacity-100]="showBubble()"
         [class.translate-y-0]="showBubble()"
         [class.scale-100]="showBubble()"
@@ -547,20 +560,20 @@
         [class.translate-y-3]="!showBubble()"
         [class.scale-95]="!showBubble()"
       >
-        <p class="font-arabic-serif text-base font-bold text-[#7c5c33]" dir="rtl">
+        <p class="font-arabic-serif text-sm leading-snug font-bold text-[#7c5c33]" dir="rtl">
           وبحضوركم يتم لنا الفرح والسرور
         </p>
-        <p class="font-english-sans mt-0.5 text-[10px] font-medium text-[#8b6a3e]">
+        <p class="font-english-sans mt-0.5 text-[9px] leading-tight font-medium text-[#8b6a3e]">
           Your presence brings us joy and happiness
         </p>
       </div>
 
-      <!-- End Parked Car (car.png) — cross-fades in as car1.png finishes its drift -->
+      <!-- End Parked Car (car.png) — proportional size so it never overlaps texts on mobile -->
       <img
         #parkedCar
         src="assets/car.png"
         alt="Amjad & Noor Parked Vintage Car"
-        class="pointer-events-none absolute -bottom-10 left-8 z-20 w-44 -rotate-[23deg] select-none drop-shadow-lg transition-opacity duration-300"
+        class="pointer-events-none absolute -bottom-[5%] left-[11%] z-20 w-[34%] -rotate-[23deg] select-none drop-shadow-lg transition-opacity duration-300"
         [style.opacity]="parkedCarOpacity()"
       />
     </section>

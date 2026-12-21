@@ -1,0 +1,469 @@
+<div class="min-h-dvh bg-[#f4ede6] text-[#6d5439]">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[#8b6a3e]/20 bg-[#faf7f4]/95 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <img src="assets/logo.png" alt="Monogram" class="w-9 select-none" />
+        <div>
+          <h1 class="font-english-serif gold-gradient-text text-xl leading-none font-bold">
+            Amjad &amp; Noor
+          </h1>
+          <p class="font-english-sans text-[10px] tracking-[0.14em] text-[#8b6a3e] uppercase">
+            Wedding Dashboard
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="refreshAll()"
+          class="cursor-pointer rounded-full border border-[#8b6a3e]/35 bg-white px-3 py-1.5 text-xs font-medium text-[#6d5439] transition hover:bg-[#efe5db]"
+        >
+          Refresh
+        </button>
+        <a
+          routerLink="/"
+          class="rounded-full border border-[#8b6a3e]/35 bg-white px-3 py-1.5 text-xs font-medium text-[#6d5439] transition hover:bg-[#efe5db]"
+        >
+          View Invite
+        </a>
+        <button
+          type="button"
+          (click)="signOut()"
+          class="cursor-pointer rounded-full bg-[#7c5c33] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#6d5439]"
+        >
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
+      @for (tab of [
+        { id: 'overview', label: 'Overview' },
+        { id: 'guests', label: 'Guests & RSVP (' + rsvps().length + ')' },
+        { id: 'wishes', label: 'Wishes (' + wishes().length + ')' },
+        { id: 'voice', label: 'Audio Wishes (' + voiceNotes().length + ')' }
+      ]; track tab.id) {
+        <button
+          type="button"
+          (click)="activeTab.set($any(tab.id))"
+          class="cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition"
+          [class.bg-[#7c5c33]]="activeTab() === tab.id"
+          [class.text-white]="activeTab() === tab.id"
+          [class.text-[#7c5c33]]="activeTab() !== tab.id"
+          [class.hover:bg-[#efe5db]]="activeTab() !== tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-6">
+    @if (errorMsg()) {
+      <div class="mb-4 rounded-xl border border-[#9b3b3b]/30 bg-[#9b3b3b]/10 px-4 py-2.5 text-xs text-[#9b3b3b]">
+        {{ errorMsg() }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="py-16 text-center text-sm text-[#8b6a3e]">Loading dashboard data...</div>
+    } @else {
+      <!-- KPI Summary Cards (shown on Overview) -->
+      @if (activeTab() === 'overview') {
+        <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Confirmed Headcount
+            </p>
+            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
+              {{ confirmedHeadcount() }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">
+              {{ confirmedResponses() }} attending · {{ declinedResponses() }} declined
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Total RSVPs
+            </p>
+            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
+              {{ rsvps().length }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Saved in Supabase</p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Written Wishes
+            </p>
+            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
+              {{ wishes().length }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">
+              {{ approvedWishesCount() }} approved public
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Audio Wishes
+            </p>
+            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
+              {{ voiceNotes().length }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">
+              Total duration {{ totalVoiceDuration() }}
+            </p>
+          </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <div class="grid gap-4 lg:grid-cols-2">
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="font-english-serif text-xl font-bold text-[#6d5439]">Recent RSVPs</h2>
+              <button
+                type="button"
+                (click)="activeTab.set('guests')"
+                class="cursor-pointer text-xs font-medium text-[#8b6a3e] hover:underline"
+              >
+                View all →
+              </button>
+            </div>
+            @if (rsvps().length === 0) {
+              <p class="text-xs text-[#9b805c]">No RSVPs yet.</p>
+            } @else {
+              <div class="space-y-2">
+                @for (r of rsvps().slice(0, 5); track r.id) {
+                  <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
+                    <div>
+                      <p class="font-semibold text-[#6d5439]" dir="auto">{{ r.guest_name }}</p>
+                      <p class="text-[10px] text-[#9b805c]">{{ r.created_at | date:'short' }}</p>
+                    </div>
+                    <span
+                      class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                      [class.bg-[#5c7c48]/15]="r.status === 'confirmed'"
+                      [class.text-[#4a6638]]="r.status === 'confirmed'"
+                      [class.bg-[#9b3b3b]/15]="r.status === 'declined'"
+                      [class.text-[#9b3b3b]]="r.status === 'declined'"
+                    >
+                      {{ r.status === 'confirmed' ? r.guest_count + ' guests' : 'Declined' }}
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="font-english-serif text-xl font-bold text-[#6d5439]">Latest Wishes</h2>
+              <button
+                type="button"
+                (click)="activeTab.set('wishes')"
+                class="cursor-pointer text-xs font-medium text-[#8b6a3e] hover:underline"
+              >
+                View all →
+              </button>
+            </div>
+            @if (wishes().length === 0) {
+              <p class="text-xs text-[#9b805c]">No wishes yet.</p>
+            } @else {
+              <div class="space-y-2">
+                @for (w of wishes().slice(0, 5); track w.id) {
+                  <div class="rounded-lg bg-white px-3 py-2 text-xs" dir="auto">
+                    <p class="font-semibold text-[#6d5439]">{{ w.guest_name }}</p>
+                    <p class="mt-0.5 line-clamp-2 text-[#8b6a3e]">{{ w.message }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- GUESTS & RSVP TAB -->
+      @if (activeTab() === 'guests') {
+        <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-1 flex-wrap items-center gap-2">
+              <input
+                type="text"
+                [ngModel]="guestSearch()"
+                (ngModelChange)="guestSearch.set($event)"
+                placeholder="Search name, phone, or note..."
+                class="w-full max-w-xs rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#7c5c33]"
+              />
+              <select
+                [ngModel]="guestStatusFilter()"
+                (ngModelChange)="guestStatusFilter.set($event)"
+                class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none"
+              >
+                <option value="all">All Status</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="declined">Declined</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="showAddGuest.set(!showAddGuest())"
+                class="cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6d5439] hover:bg-[#efe5db]"
+              >
+                + Add Guest
+              </button>
+              <button
+                type="button"
+                (click)="exportGuestsCsv()"
+                class="cursor-pointer rounded-full bg-[#7c5c33] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6d5439]"
+              >
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          @if (showAddGuest()) {
+            <div class="mb-4 grid gap-2 rounded-xl border border-[#8b6a3e]/25 bg-white p-3 sm:grid-cols-5">
+              <input
+                type="text"
+                [(ngModel)]="newGuestName"
+                placeholder="Guest name *"
+                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                [(ngModel)]="newGuestPhone"
+                placeholder="Phone"
+                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
+              />
+              <select
+                [(ngModel)]="newGuestStatus"
+                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
+              >
+                <option value="confirmed">Confirmed</option>
+                <option value="declined">Declined</option>
+              </select>
+              <input
+                type="number"
+                min="0"
+                max="20"
+                [(ngModel)]="newGuestCount"
+                placeholder="Count"
+                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                (click)="addGuest()"
+                class="cursor-pointer rounded-md bg-[#7c5c33] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                Save Guest
+              </button>
+            </div>
+          }
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-[#8b6a3e]/20 text-[11px] text-[#8b6a3e] uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Guest Name</th>
+                  <th class="py-2 pr-3">Phone</th>
+                  <th class="py-2 pr-3">Status</th>
+                  <th class="py-2 pr-3">Guests</th>
+                  <th class="py-2 pr-3">Note</th>
+                  <th class="py-2 pr-3">Submitted</th>
+                  <th class="py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of filteredRsvps(); track r.id) {
+                  <tr class="border-b border-[#8b6a3e]/10">
+                    <td class="py-2.5 pr-3 font-semibold text-[#6d5439]" dir="auto">{{ r.guest_name }}</td>
+                    <td class="py-2.5 pr-3 text-[#8b6a3e]">{{ r.phone || '—' }}</td>
+                    <td class="py-2.5 pr-3">
+                      <span
+                        class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                        [class.bg-[#5c7c48]/15]="r.status === 'confirmed'"
+                        [class.text-[#4a6638]]="r.status === 'confirmed'"
+                        [class.bg-[#9b3b3b]/15]="r.status === 'declined'"
+                        [class.text-[#9b3b3b]]="r.status === 'declined'"
+                      >
+                        {{ r.status }}
+                      </span>
+                    </td>
+                    <td class="py-2.5 pr-3 font-semibold">{{ r.guest_count }}</td>
+                    <td class="max-w-[180px] truncate py-2.5 pr-3 text-[#8b6a3e]" dir="auto">
+                      {{ r.note || '—' }}
+                    </td>
+                    <td class="py-2.5 pr-3 text-[#9b805c]">{{ r.created_at | date:'short' }}</td>
+                    <td class="py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        (click)="toggleRsvpStatus(r)"
+                        class="mr-2 cursor-pointer text-[11px] font-medium text-[#7c5c33] hover:underline"
+                      >
+                        {{ r.status === 'confirmed' ? 'Mark Declined' : 'Mark Confirmed' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="deleteRsvp(r.id)"
+                        class="cursor-pointer text-[11px] font-medium text-[#9b3b3b] hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="py-8 text-center text-[#9b805c]">
+                      No matching guest RSVPs found.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      <!-- WRITTEN WISHES TAB -->
+      @if (activeTab() === 'wishes') {
+        <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+          <div class="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              [ngModel]="wishSearch()"
+              (ngModelChange)="wishSearch.set($event)"
+              placeholder="Search wishes..."
+              class="w-full max-w-xs rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <select
+              [ngModel]="wishFilter()"
+              (ngModelChange)="wishFilter.set($event)"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none"
+            >
+              <option value="all">All Wishes</option>
+              <option value="approved">Approved</option>
+              <option value="hidden">Hidden</option>
+              <option value="favorite">Favorites</option>
+            </select>
+          </div>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            @for (w of filteredWishes(); track w.id) {
+              <div class="flex flex-col justify-between rounded-xl border border-[#8b6a3e]/20 bg-white p-4">
+                <div>
+                  <div class="mb-1 flex items-center justify-between gap-2">
+                    <p class="font-semibold text-[#6d5439]" dir="auto">{{ w.guest_name }}</p>
+                    <span class="text-[10px] text-[#9b805c]">{{ w.created_at | date:'short' }}</span>
+                  </div>
+                  <p class="text-xs leading-relaxed text-[#7c5c33]" dir="auto">{{ w.message }}</p>
+                </div>
+
+                <div class="mt-3 flex items-center justify-between border-t border-[#8b6a3e]/10 pt-2.5 text-[11px]">
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="toggleWishApproved(w)"
+                      class="cursor-pointer rounded-full px-2.5 py-0.5 font-semibold"
+                      [class.bg-[#5c7c48]/15]="w.is_approved"
+                      [class.text-[#4a6638]]="w.is_approved"
+                      [class.bg-[#8b6a3e]/15]="!w.is_approved"
+                      [class.text-[#8b6a3e]]="!w.is_approved"
+                    >
+                      {{ w.is_approved ? 'Approved' : 'Hidden' }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="toggleWishFavorite(w)"
+                      class="cursor-pointer font-medium"
+                      [class.text-[#c88f2d]]="w.is_favorite"
+                      [class.text-[#9b805c]]="!w.is_favorite"
+                    >
+                      {{ w.is_favorite ? '★ Favorite' : '☆ Favorite' }}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="deleteWish(w.id)"
+                    class="cursor-pointer font-medium text-[#9b3b3b] hover:underline"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="col-span-full py-8 text-center text-xs text-[#9b805c]">
+                No wishes match your filter.
+              </p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- AUDIO WISHES / VOICE NOTES TAB -->
+      @if (activeTab() === 'voice') {
+        <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+          <div class="grid gap-3 md:grid-cols-2">
+            @for (n of voiceNotes(); track n.id) {
+              <div class="rounded-xl border border-[#8b6a3e]/20 bg-white p-4">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-semibold text-[#6d5439]" dir="auto">{{ n.sender_name }}</p>
+                    <p class="text-[10px] text-[#9b805c]">
+                      {{ n.created_at | date:'short' }} · {{ formatDuration(n.duration_seconds) }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="toggleVoiceFavorite(n)"
+                    class="cursor-pointer text-xs font-medium"
+                    [class.text-[#c88f2d]]="n.is_favorite"
+                    [class.text-[#9b805c]]="!n.is_favorite"
+                  >
+                    {{ n.is_favorite ? '★' : '☆' }}
+                  </button>
+                </div>
+
+                @if (n.signedUrl) {
+                  <audio controls [src]="n.signedUrl" class="my-2 h-9 w-full"></audio>
+                } @else {
+                  <p class="my-2 text-xs text-[#9b3b3b]">Audio URL unavailable.</p>
+                }
+
+                <div class="mt-2 flex items-center justify-between border-t border-[#8b6a3e]/10 pt-2 text-[11px]">
+                  @if (n.signedUrl) {
+                    <a
+                      [href]="n.signedUrl"
+                      [download]="n.audio_path"
+                      class="font-semibold text-[#7c5c33] hover:underline"
+                    >
+                      ↓ Download Audio
+                    </a>
+                  } @else {
+                    <span></span>
+                  }
+                  <button
+                    type="button"
+                    (click)="deleteVoiceNote(n)"
+                    class="cursor-pointer font-medium text-[#9b3b3b] hover:underline"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="col-span-full py-8 text-center text-xs text-[#9b805c]">
+                No voice notes recorded yet.
+              </p>
+            }
+          </div>
+        </div>
+      }
+    }
+  </main>
+</div>
