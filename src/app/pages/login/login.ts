@@ -10,7 +10,7 @@ import { SupabaseService } from '../../services/supabase.service';
     <div class="flex min-h-dvh items-center justify-center bg-[#f4ede6] px-4 py-12">
       <div class="w-full max-w-md rounded-2xl border border-[#8b6a3e]/25 bg-[#faf7f4] p-8 shadow-xl">
         <div class="mb-6 flex flex-col items-center text-center">
-          <img src="assets/logo.png" alt="Amjad & Noor" class="mb-3 w-16 select-none" />
+          <img src="assets/logo.webp" alt="Amjad & Noor" class="mb-3 w-16 select-none" />
           <h1 class="font-english-serif gold-gradient-text text-3xl font-bold">
             Amjad &amp; Noor
           </h1>

@@ -1,7 +1,7 @@
 <main #shellRef class="invitation-shell">
   <!-- TRAVELLING CAR (car1.png) — drives from top to end on Open Invitation -->
   @if (isOpened()) {
-  <img #travelCar src="assets/car1.png" alt="Amjad & Noor Vintage Car" class="travel-car select-none"
+  <img #travelCar src="assets/car1.webp" alt="Amjad & Noor Vintage Car" class="travel-car select-none"
     [style.transform]="carTransform()" [style.opacity]="travelCarOpacity()" />
   }
 
@@ -36,7 +36,7 @@
   <section #coverSection class="section-card flex flex-col items-center justify-center px-10 text-center"
     style="background-image: url('assets/bg-cover.webp')">
     <!-- Monogram Logo (visible initially, disappears strictly where car front reaches) -->
-    <img #introLogo src="assets/logo.png" alt="Amjad & Noor Monogram" class="intro-logo select-none"
+    <img #introLogo src="assets/logo.webp" alt="Amjad & Noor Monogram" class="intro-logo select-none"
       [style.opacity]="logoOpacity()" [style.clip-path]="logoClip()" />
 
     <!-- Initial Play Action: Open Invitation Button (visible before animation starts) -->
@@ -500,7 +500,7 @@
       </div>
 
       <!-- Floral Divider -->
-      <img src="assets/floral-divider.png" alt="Floral Divider" class="w-60 select-none opacity-95" />
+      <img src="assets/floral-divider.webp" alt="Floral Divider" class="w-60 select-none opacity-95" />
 
       <!-- No children note -->
       <div class="-mt-4">
@@ -515,7 +515,7 @@
       <!-- Bottom-Right Monogram Signature -->
       <div class="mt-2 flex w-full justify-end pr-2">
         <div class="flex flex-col items-center">
-          <img src="assets/logo.png" alt="Monogram" class="w-14 select-none" />
+          <img src="assets/logo.webp" alt="Monogram" class="w-14 select-none" />
           <p class="font-arabic-serif gold-gradient-text mt-1 text-2xl font-bold" dir="rtl">
             أمجد ونور
           </p>
@@ -538,7 +538,7 @@
     </div>
 
     <!-- End Parked Car (car.png) — proportional size so it never overlaps texts on mobile -->
-    <img #parkedCar src="assets/car.png" alt="Amjad & Noor Parked Vintage Car"
+    <img #parkedCar src="assets/car.webp" alt="Amjad & Noor Parked Vintage Car"
       class="pointer-events-none absolute -bottom-[5%] left-[11%] z-20 w-[34%] -rotate-[23deg] select-none drop-shadow-lg transition-opacity duration-300"
       [style.opacity]="parkedCarOpacity()" />
   </section>

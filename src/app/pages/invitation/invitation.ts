@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SupabaseService, WishRecord } from '../../services/supabase.service';
+import { SupabaseService } from '../../services/supabase.service';
 
 interface TimelineItem {
   arTitle: string;
@@ -83,13 +83,13 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   protected readonly rsvpConfirmed = signal(false);
   protected readonly rsvpError = signal('');
 
-  // Guest Book state
+  // Guest Book state (shows only wishes sent by this visitor in their session)
   protected wishName = '';
   protected wishMessage = '';
   protected readonly wishSubmitting = signal(false);
   protected readonly wishSent = signal(false);
   protected readonly wishError = signal('');
-  protected readonly wishes = signal<WishRecord[]>([]);
+  protected readonly wishes = signal<{ id: string; guest_name: string; message: string }[]>([]);
 
   // Voice Note state
   protected voiceSender = '';
@@ -124,13 +124,35 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   constructor() {
     this.updateCountdown();
     this.countdownTimer = setInterval(() => this.updateCountdown(), 1000);
-    this.loadApprovedWishes();
   }
 
   ngAfterViewInit(): void {
     if (typeof window !== 'undefined') {
       window.addEventListener('wheel', this.onUserScrollInterrupt, { passive: true });
       window.addEventListener('touchstart', this.onUserScrollInterrupt, { passive: true });
+      this.preloadAssets();
+    }
+  }
+
+  private preloadAssets(): void {
+    const urls = [
+      'assets/car1.webp',
+      'assets/car.webp',
+      'assets/bg-invitation.webp',
+      'assets/bg-details.webp',
+      'assets/bg-rsvp.webp',
+      'assets/bg-footer.webp',
+      'assets/floral-divider.webp',
+      'assets/icon-reception.png',
+      'assets/icon-entrance.png',
+      'assets/icon-dinner.png',
+      'assets/icon-cake.png',
+      'assets/icon-photography.png',
+    ];
+    for (const url of urls) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
     }
   }
 
@@ -235,10 +257,13 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    this.wishes.update((list) => [
+      { id: crypto.randomUUID(), guest_name: name, message },
+      ...list,
+    ]);
     this.wishName = '';
     this.wishMessage = '';
     this.wishSent.set(true);
-    await this.loadApprovedWishes();
     setTimeout(() => this.wishSent.set(false), 3500);
   }
 
@@ -314,11 +339,6 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
 
   protected formatRecTime(secs: number): string {
     return `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
-  }
-
-  private async loadApprovedWishes(): Promise<void> {
-    const data = await this.supabase.getApprovedWishes();
-    this.wishes.set(data);
   }
 
   private playBackgroundAudio(): void {
