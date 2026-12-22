@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import * as XLSX from 'xlsx';
 import {
   ActivityLogRecord,
+  AdminProfile,
   GuardRecord,
   InvitationRecord,
   QrPassRecord,
@@ -30,6 +31,7 @@ export class DashboardComponent {
   protected readonly errorMsg = signal('');
   protected readonly noticeMsg = signal('');
   protected readonly adminEmail = signal('');
+  protected readonly adminProfile = signal<AdminProfile | null>(null);
   protected readonly importingExcel = signal(false);
 
   protected readonly invitations = signal<InvitationRecord[]>([]);
@@ -39,10 +41,10 @@ export class DashboardComponent {
   protected readonly wishes = signal<WishRecord[]>([]);
   protected readonly voiceNotes = signal<VoiceNoteRecord[]>([]);
 
-  // Invitation creation form
+  // Invitation creation form (Main Guest + Companions = Total)
   protected newInvName = '';
   protected newInvPhone = '';
-  protected newInvMax = 2;
+  protected newInvCompanions = 0;
   protected readonly creatingInv = signal(false);
 
   // Filters
@@ -58,7 +60,12 @@ export class DashboardComponent {
   protected newGuardPin = '';
   protected readonly creatingGuard = signal(false);
 
-  // KPIs
+  // KPIs: 1 row (main guest + companions) = 1 invitation count
+  protected readonly inviteQuota = computed(() => this.adminProfile()?.invite_quota ?? 50);
+  protected readonly usedSeats = computed(() => this.invitations().length);
+  protected readonly balanceSeats = computed(() =>
+    Math.max(0, this.inviteQuota() - this.usedSeats())
+  );
   protected readonly sentCount = computed(
     () => this.invitations().filter((i) => i.sent_at !== null || i.status !== 'created').length
   );
@@ -73,6 +80,11 @@ export class DashboardComponent {
   );
   protected readonly confirmedCount = computed(
     () => this.invitations().filter((i) => i.status === 'confirmed').length
+  );
+  protected readonly confirmedPeopleCount = computed(() =>
+    this.invitations()
+      .filter((i) => i.status === 'confirmed')
+      .reduce((sum, i) => sum + (i.attendee_names?.length || i.requested_count || 1), 0)
   );
   protected readonly totalPassesCount = computed(() => this.qrPasses().length);
   protected readonly checkedInCount = computed(
@@ -142,7 +154,8 @@ export class DashboardComponent {
     this.loading.set(true);
     this.errorMsg.set('');
 
-    const [invRes, passRes, guardRes, logRes, wishRes, voiceRes] = await Promise.all([
+    const [profile, invRes, passRes, guardRes, logRes, wishRes, voiceRes] = await Promise.all([
+      this.supabase.getMyAdminProfile(),
       this.supabase.getAllInvitations(),
       this.supabase.getAllQrPasses(),
       this.supabase.getAllGuards(),
@@ -150,6 +163,7 @@ export class DashboardComponent {
       this.supabase.getAllWishes(),
       this.supabase.getAllVoiceNotes(),
     ]);
+    this.adminProfile.set(profile);
 
     const firstErr =
       invRes.error ||
@@ -190,33 +204,49 @@ export class DashboardComponent {
   }
 
   // --- Invitations Workflow ---
-  protected async createInvitation(): Promise<void> {
+  protected newInvTotal(): number {
+    return 1 + Math.max(0, Number(this.newInvCompanions) || 0);
+  }
+
+  protected async createInvitation(sendImmediately = false): Promise<void> {
     this.errorMsg.set('');
     const name = this.newInvName.trim();
     const phone = this.newInvPhone.trim();
+    const total = this.newInvTotal();
     if (!name || !phone) {
-      this.errorMsg.set('Please enter guest name and WhatsApp phone number.');
+      this.errorMsg.set('Please enter Main Guest name and mobile number.');
+      return;
+    }
+    if (this.balanceSeats() === 0) {
+      const msg = 'Invitation limit reached. You cannot send more invitations.';
+      this.errorMsg.set(msg);
+      alert(msg);
       return;
     }
 
     this.creatingInv.set(true);
-    const { error } = await this.supabase.createInvitation({
+    const { data, error } = await this.supabase.createInvitation({
       primary_guest_name: name,
       phone,
-      max_guests: Number(this.newInvMax) || 1,
+      max_guests: total,
     });
     this.creatingInv.set(false);
 
-    if (error) {
-      this.errorMsg.set(error);
+    if (error || !data) {
+      this.errorMsg.set(error || 'Could not add guest.');
       return;
     }
 
     this.newInvName = '';
     this.newInvPhone = '';
-    this.newInvMax = 2;
-    this.showNotice(`Added ${name} to invitation list.`);
-    await this.refreshAll();
+    this.newInvCompanions = 0;
+
+    if (sendImmediately) {
+      await this.sendInviteWhatsApp(data);
+    } else {
+      this.showNotice(`Added ${name} (${total} guest(s), 1 invitation). Balance left: ${this.balanceSeats() - 1}.`);
+      await this.refreshAll();
+    }
   }
 
   protected async sendInviteWhatsApp(inv: InvitationRecord): Promise<void> {

@@ -213,7 +213,7 @@ import {
           }
 
           <!-- HIDDEN CONFIRMED GUESTS LIST (manual backup toggle) -->
-          <div class="mt-5">
+          <!-- <div class="mt-5">
             <button
               type="button"
               (click)="toggleBackupList()"
@@ -264,7 +264,7 @@ import {
                 </div>
               </div>
             }
-          </div>
+          </div> -->
         }
       </div>
     </div>

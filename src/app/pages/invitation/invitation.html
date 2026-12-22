@@ -1,3 +1,52 @@
+@if (!inviteInfo()) {
+  <!-- PRIVATE INVITATION GATE (shown when opening bare / or invalid invite token) -->
+  <div class="flex min-h-dvh items-center justify-center bg-[#e9dfd5] px-5 py-10 text-center text-[#6d5439]">
+    <div class="w-full max-w-sm rounded-2xl border border-[#8b6a3e]/30 bg-[#faf7f4]/90 p-7 shadow-xl backdrop-blur-xs">
+      <img src="assets/monogram-full.webp" alt="Amjad & Noor" class="mx-auto mb-4 w-28 select-none" />
+
+      @if (inviteLoading() || !gateChecked()) {
+        <p class="py-6 text-sm text-[#8b6a3e]">Checking invitation...</p>
+      } @else {
+        <h1 class="text-lg font-bold text-[#6d5439]" dir="rtl">
+          عذراً، لم يتم العثور على دعوة
+        </h1>
+        <p class="mt-0.5 text-sm font-semibold text-[#7c5c33]">
+          Private Invitation Only
+        </p>
+        <p class="mt-2 text-xs leading-relaxed text-[#8b6a3e]">
+          You are not invited via this link. If you are invited, please enter your mobile number below to access your personal invitation.
+        </p>
+        <p class="mt-1 text-[11px] text-[#8b6a3e]" dir="rtl">
+          إذا كنت مدعواً، يرجى إدخال رقم جوالك للوصول إلى دعوتك
+        </p>
+
+        <form (ngSubmit)="findInvitationByPhone()" class="mt-5 space-y-3">
+          <input
+            type="tel"
+            [(ngModel)]="gatePhone"
+            name="gatePhone"
+            placeholder="+974 5555 1234"
+            class="w-full rounded-lg border border-[#8b6a3e]/35 bg-white px-3.5 py-2.5 text-center text-sm text-[#6d5439] outline-none focus:border-[#7c5c33]"
+          />
+
+          @if (gateError()) {
+            <p class="rounded-lg bg-[#9b3b3b]/10 px-3 py-2 text-xs text-[#9b3b3b]">
+              {{ gateError() }}
+            </p>
+          }
+
+          <button
+            type="submit"
+            [disabled]="gateChecking()"
+            class="w-full cursor-pointer rounded-full bg-[#7c5c33] py-2.5 text-xs font-bold text-white transition hover:bg-[#6d5439] disabled:opacity-60"
+          >
+            {{ gateChecking() ? 'Checking...' : 'Get My Invitation · عرض الدعوة' }}
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+} @else {
 <main
   class="invitation-shell"
   [class.is-scroll-locked]="!scrollUnlocked()"
@@ -826,3 +875,4 @@
     </div>
   }
 </main>
+}

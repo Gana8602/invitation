@@ -90,6 +90,18 @@
         <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Balance Invitations
+            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#4a6638]">
+              {{ balanceSeats() }} <span class="text-base font-medium text-[#9b805c]">/ {{ inviteQuota() }}</span>
+            </p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">
+              {{ usedSeats() }} invitation(s) used
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
               Invitations Sent
             </p>
             <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ sentCount() }}</p>
@@ -118,11 +130,11 @@
 
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
-              Confirmed &amp; QRs
+              Confirmed People
             </p>
-            <p class="mt-1 text-3xl font-extrabold text-[#4a6638]">{{ confirmedCount() }}</p>
+            <p class="mt-1 text-3xl font-extrabold text-[#4a6638]">{{ confirmedPeopleCount() }}</p>
             <p class="mt-0.5 text-[11px] text-[#9b805c]">
-              {{ totalPassesCount() }} QR passes · {{ checkedInCount() }} checked in
+              {{ confirmedCount() }} invitation(s) · {{ checkedInCount() }} checked in
             </p>
           </div>
 
@@ -245,10 +257,35 @@
 
       <!-- INVITATIONS TAB -->
       @if (activeTab() === 'invitations') {
-        <!-- Add Guest Form + Excel Import -->
+        <!-- Add Guest Form (Main Guest + Companions = Total) + Balance + Excel Import -->
         <div class="mb-4 rounded-2xl border border-[#8b6a3e]/25 bg-[#faf7f4] p-4">
-          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-[#6d5439]">Add Guest / Import Excel Sheet</h2>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#8b6a3e]/15 pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-[#6d5439]">
+                {{ adminProfile()?.display_name || 'Guest List' }}
+                <span class="font-medium text-[#8b6a3e]">({{ inviteQuota() }} persons total)</span>
+              </h2>
+              <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="rounded-full bg-[#e9dfd5] px-2.5 py-0.5 font-semibold text-[#6d5439]">
+                  Invitations Sent: {{ sentCount() }}
+                </span>
+                <span class="rounded-full bg-[#e9dfd5] px-2.5 py-0.5 font-semibold text-[#6d5439]">
+                  Confirmed People: {{ confirmedPeopleCount() }}
+                </span>
+                <span class="rounded-full bg-[#e9dfd5] px-2.5 py-0.5 font-semibold text-[#6d5439]">
+                  Used: {{ usedSeats() }} / {{ inviteQuota() }}
+                </span>
+                <span
+                  class="rounded-full px-2.5 py-0.5 font-bold"
+                  [class.bg-emerald-100]="balanceSeats() > 0"
+                  [class.text-emerald-800]="balanceSeats() > 0"
+                  [class.bg-red-100]="balanceSeats() === 0"
+                  [class.text-red-800]="balanceSeats() === 0"
+                >
+                  Balance: {{ balanceSeats() }}
+                </span>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -271,38 +308,87 @@
               </label>
             </div>
           </div>
-          <p class="mb-2.5 text-[10px] text-[#8b6a3e]">
+
+          <p class="mb-3 text-[10px] text-[#8b6a3e]">
             Excel columns: <strong>Name</strong> (guest name), <strong>Quantity</strong> (total attendees including main guest), <strong>Mobile</strong> (WhatsApp number with country code).
           </p>
-          <div class="grid gap-2.5 sm:grid-cols-[1.5fr_1.2fr_0.7fr_auto]">
-            <input
-              type="text"
-              [(ngModel)]="newInvName"
-              placeholder="Primary Guest Name *"
-              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
-            />
-            <input
-              type="tel"
-              [(ngModel)]="newInvPhone"
-              placeholder="WhatsApp Phone (e.g. +97455551234) *"
-              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
-            />
-            <input
-              type="number"
-              min="1"
-              max="20"
-              [(ngModel)]="newInvMax"
-              placeholder="Max Invites"
-              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
-            />
-            <button
-              type="button"
-              (click)="createInvitation()"
-              [disabled]="creatingInv()"
-              class="cursor-pointer rounded-full bg-[#7c5c33] px-5 py-2 text-xs font-bold text-white hover:bg-[#6d5439] disabled:opacity-60"
-            >
-              {{ creatingInv() ? 'Adding...' : '+ Add Guest' }}
-            </button>
+
+          @if (balanceSeats() === 0) {
+            <div class="mb-3 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
+              Invitation limit reached. You cannot send more invitations.
+            </div>
+          }
+
+          <!-- Equation Row matching template: Name | Mobile + Companions = Total | Send Invitation -->
+          <div class="grid items-end gap-2.5 md:grid-cols-[1.5fr_1.3fr_auto_0.75fr_auto_0.75fr_auto]">
+            <div>
+              <label class="mb-1 block text-[11px] font-bold text-[#6d5439]">
+                Name of the Main Guest
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="newInvName"
+                placeholder="Main guest name *"
+                class="w-full rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1 block text-[11px] font-bold text-[#6d5439]">
+                Mobile No of the Main Guest
+              </label>
+              <input
+                type="tel"
+                [(ngModel)]="newInvPhone"
+                placeholder="+97455551234 *"
+                class="w-full rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+              />
+            </div>
+
+            <div class="hidden pb-2 text-center text-lg font-bold text-[#7c5c33] md:block">+</div>
+
+            <div>
+              <label class="mb-1 block text-[11px] font-bold text-[#6d5439]">
+                No. of companions
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="19"
+                [(ngModel)]="newInvCompanions"
+                class="w-full rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-center text-xs font-bold outline-none focus:border-[#7c5c33]"
+              />
+            </div>
+
+            <div class="hidden pb-2 text-center text-lg font-bold text-[#7c5c33] md:block">=</div>
+
+            <div>
+              <label class="mb-1 block text-[11px] font-bold text-[#6d5439]">
+                Total Guests
+              </label>
+              <div class="rounded-lg border border-[#8b6a3e]/30 bg-[#e9dfd5]/60 px-3 py-2 text-center text-xs font-extrabold text-[#6d5439]">
+                {{ newInvTotal() }}
+              </div>
+            </div>
+
+            <div class="flex gap-1.5">
+              <button
+                type="button"
+                (click)="createInvitation(false)"
+                [disabled]="creatingInv()"
+                class="cursor-pointer rounded-full border border-[#8b6a3e]/45 bg-white px-3.5 py-2 text-xs font-bold text-[#6d5439] hover:bg-[#efe5db] disabled:opacity-60"
+              >
+                Add
+              </button>
+              <button
+                type="button"
+                (click)="createInvitation(true)"
+                [disabled]="creatingInv()"
+                class="cursor-pointer whitespace-nowrap rounded-full bg-[#7c5c33] px-4 py-2 text-xs font-bold text-white hover:bg-[#6d5439] disabled:opacity-60"
+              >
+                {{ creatingInv() ? 'Saving...' : 'Send Invitation' }}
+              </button>
+            </div>
           </div>
         </div>
 

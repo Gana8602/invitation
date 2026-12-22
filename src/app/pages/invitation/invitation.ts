@@ -64,6 +64,10 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   protected inviteToken = '';
   protected readonly inviteInfo = signal<PublicInvitationInfo | null>(null);
   protected readonly inviteLoading = signal(false);
+  protected readonly gateChecked = signal(false);
+  protected gatePhone = '';
+  protected readonly gateChecking = signal(false);
+  protected readonly gateError = signal('');
   protected readonly showNamesModal = signal(false);
   protected attendeeNames: string[] = [];
 
@@ -118,6 +122,8 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
     if (token) {
       this.inviteToken = token;
       this.loadInvite(token);
+    } else {
+      this.gateChecked.set(true);
     }
   }
 
@@ -125,11 +131,40 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
     this.inviteLoading.set(true);
     const info = await this.supabase.getInvitationByToken(token);
     this.inviteLoading.set(false);
+    this.gateChecked.set(true);
     if (info) {
       this.inviteInfo.set(info);
       this.guestCount = Math.min(info.max_guests, info.requested_count ?? 1);
       this.rsvpName = info.primary_guest_name;
+      setTimeout(() => {
+        this.setBodyScrollLocked(true);
+        this.preloadAssets();
+        this.setupWidgetReveals();
+      }, 60);
     }
+  }
+
+  protected async findInvitationByPhone(): Promise<void> {
+    this.gateError.set('');
+    const phone = this.gatePhone.trim();
+    if (!phone) {
+      this.gateError.set('Please enter your mobile number / يرجى إدخال رقم الجوال');
+      return;
+    }
+
+    this.gateChecking.set(true);
+    const res = await this.supabase.lookupInvitationByPhone(phone);
+    this.gateChecking.set(false);
+
+    if (!res.found || !res.invite_token) {
+      this.gateError.set(
+        res.error || 'You are not invited with this number. Please contact the host.'
+      );
+      return;
+    }
+
+    // Redirect to the encrypted/tokenized invite link
+    window.location.href = `/?invite=${encodeURIComponent(res.invite_token)}`;
   }
 
   protected allowedCounts(): number[] {
@@ -192,7 +227,7 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && this.inviteInfo()) {
       document.body.style.overflow = 'hidden';
       this.preloadAssets();
       this.setupWidgetReveals();

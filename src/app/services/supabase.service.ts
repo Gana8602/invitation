@@ -74,6 +74,12 @@ export interface QrPassRecord {
   created_at: string;
 }
 
+export interface AdminProfile {
+  user_id: string;
+  display_name: string;
+  invite_quota: number;
+}
+
 export interface PublicPassBundle {
   primary_guest_name: string;
   phone: string;
@@ -179,6 +185,28 @@ export class SupabaseService {
   }
 
   // --- Public Invitation Actions ---
+  async lookupInvitationByPhone(
+    phone: string
+  ): Promise<{ found: boolean; invite_token?: string; primary_guest_name?: string; error?: string }> {
+    const { data, error } = await this.client.rpc('lookup_invitation_by_phone', {
+      p_phone: phone,
+    });
+    if (error) return { found: false, error: error.message };
+    return data as { found: boolean; invite_token?: string; primary_guest_name?: string; error?: string };
+  }
+
+  async getMyAdminProfile(): Promise<AdminProfile | null> {
+    const session = await this.getSession();
+    if (!session) return null;
+    const { data, error } = await this.client
+      .from('admin_profiles')
+      .select('user_id, display_name, invite_quota')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as AdminProfile;
+  }
+
   async getInvitationByToken(token: string): Promise<PublicInvitationInfo | null> {
     const { data, error } = await this.client.rpc('get_invitation_by_token', {
       p_token: token,
