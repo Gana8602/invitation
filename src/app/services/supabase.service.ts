@@ -76,14 +76,13 @@ export interface QrPassRecord {
 
 export interface PublicPassBundle {
   primary_guest_name: string;
+  phone: string;
+  accompanying_guests: string[];
+  total_guests: number;
   confirmed_at: string;
-  passes: {
-    id: string;
-    attendee_name: string;
-    qr_token: string;
-    is_used: boolean;
-    used_at: string | null;
-  }[];
+  qr_token: string;
+  is_used: boolean;
+  used_at: string | null;
 }
 
 export interface GuardRecord {
@@ -108,6 +107,9 @@ export interface GuardLookupResult {
   qr_token?: string;
   attendee_name?: string;
   primary_guest_name?: string;
+  phone?: string;
+  accompanying_guests?: string[];
+  total_guests?: number;
   used_at?: string;
   used_by_guard?: string;
   message?: string;
@@ -116,6 +118,9 @@ export interface GuardLookupResult {
 export interface GuardConfirmedGuest {
   attendee_name: string;
   primary_guest_name: string;
+  phone?: string;
+  accompanying_guests?: string[];
+  total_guests?: number;
   qr_token: string;
   is_used: boolean;
   used_at: string | null;
@@ -162,10 +167,12 @@ export class SupabaseService {
   }
 
   async logAction(action: string, targetName: string | null, details: string): Promise<void> {
-    const actor = await this.currentActor();
+    const session = await this.getSession();
+    if (!session) return;
     await this.client.from('activity_logs').insert({
+      owner_id: session.user.id,
       action,
-      actor,
+      actor: session.user.email || 'Admin',
       target_name: targetName,
       details,
     });
@@ -279,9 +286,11 @@ export class SupabaseService {
     phone: string;
     max_guests: number;
   }): Promise<{ data: InvitationRecord | null; error: string | null }> {
+    const session = await this.getSession();
     const { data, error } = await this.client
       .from('invitations')
       .insert({
+        owner_id: session?.user.id,
         primary_guest_name: payload.primary_guest_name.trim(),
         phone: payload.phone.trim(),
         max_guests: Math.max(1, Math.min(20, Math.round(payload.max_guests))),
@@ -297,6 +306,34 @@ export class SupabaseService {
       `Added guest (${payload.phone.trim()}), max ${payload.max_guests} invite(s)`
     );
     return { data: data as InvitationRecord, error: null };
+  }
+
+  async bulkCreateInvitations(
+    rows: { primary_guest_name: string; phone: string; max_guests: number }[]
+  ): Promise<{ inserted: number; error: string | null }> {
+    if (rows.length === 0) return { inserted: 0, error: null };
+    const session = await this.getSession();
+    const payload = rows.map((r) => ({
+      owner_id: session?.user.id,
+      primary_guest_name: r.primary_guest_name.trim(),
+      phone: r.phone.trim(),
+      max_guests: Math.max(1, Math.min(20, Math.round(r.max_guests || 1))),
+    }));
+
+    const { data, error } = await this.client
+      .from('invitations')
+      .insert(payload)
+      .select('id');
+
+    if (error) return { inserted: 0, error: error.message };
+
+    const count = data?.length ?? rows.length;
+    await this.logAction(
+      'excel_imported',
+      `${count} guest(s)`,
+      `Bulk imported ${count} guest(s) from Excel sheet`
+    );
+    return { inserted: count, error: null };
   }
 
   async markInvitationSent(inv: InvitationRecord): Promise<{ error: string | null }> {
@@ -321,34 +358,39 @@ export class SupabaseService {
 
   async confirmInvitationAndGeneratePasses(
     inv: InvitationRecord
-  ): Promise<{ passes: QrPassRecord[]; error: string | null }> {
+  ): Promise<{ pass: QrPassRecord | null; totalGuests: number; error: string | null }> {
+    const session = await this.getSession();
     const names =
       inv.attendee_names && inv.attendee_names.length > 0
         ? inv.attendee_names
         : [inv.primary_guest_name];
+    const totalGuests = names.length;
 
-    // Check if passes already exist for this invitation
+    // Single QR code per invitation containing all guest details
     const { data: existing } = await this.client
       .from('qr_passes')
       .select('*')
-      .eq('invitation_id', inv.id);
+      .eq('invitation_id', inv.id)
+      .order('created_at', { ascending: true })
+      .limit(1);
 
-    let passes = (existing ?? []) as QrPassRecord[];
+    let pass: QrPassRecord | null = (existing?.[0] as QrPassRecord) ?? null;
 
-    if (passes.length === 0) {
-      const inserts = names.map((name) => ({
-        invitation_id: inv.id,
-        attendee_name: name.trim(),
-      }));
+    if (!pass) {
       const { data: created, error: passErr } = await this.client
         .from('qr_passes')
-        .insert(inserts)
-        .select('*');
+        .insert({
+          owner_id: session?.user.id ?? undefined,
+          invitation_id: inv.id,
+          attendee_name: inv.primary_guest_name,
+        })
+        .select('*')
+        .single();
 
       if (passErr) {
-        return { passes: [], error: passErr.message };
+        return { pass: null, totalGuests, error: passErr.message };
       }
-      passes = (created ?? []) as QrPassRecord[];
+      pass = created as QrPassRecord;
     }
 
     const { error: invErr } = await this.client
@@ -360,16 +402,16 @@ export class SupabaseService {
       .eq('id', inv.id);
 
     if (invErr) {
-      return { passes, error: invErr.message };
+      return { pass, totalGuests, error: invErr.message };
     }
 
     await this.logAction(
       'invitation_confirmed',
       inv.primary_guest_name,
-      `Confirmed & generated ${passes.length} QR pass(es): ${names.join(', ')}`
+      `Confirmed & generated 1 QR pass (Total: ${totalGuests}): ${names.join(', ')}`
     );
 
-    return { passes, error: null };
+    return { pass, totalGuests, error: null };
   }
 
   async deleteInvitation(inv: InvitationRecord): Promise<{ error: string | null }> {

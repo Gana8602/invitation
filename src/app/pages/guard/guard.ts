@@ -129,12 +129,31 @@ import {
                 <p class="text-xs font-bold tracking-widest text-emerald-300 uppercase">
                   Valid QR Pass ✓
                 </p>
-                <p class="mt-1 text-2xl font-bold text-white" dir="auto">
-                  {{ res.attendee_name }}
-                </p>
-                <p class="mt-0.5 text-xs text-emerald-200">
-                  Party of {{ res.primary_guest_name }}
-                </p>
+                <div class="mt-3 space-y-2 rounded-xl bg-black/30 p-3.5 text-left text-xs">
+                  <div>
+                    <p class="text-[10px] text-emerald-300 uppercase">Primary Guest · الضيف الرئيسي</p>
+                    <p class="text-lg font-bold text-white" dir="auto">{{ res.primary_guest_name }}</p>
+                    @if (res.phone) {
+                      <p class="text-[11px] text-emerald-200">{{ res.phone }}</p>
+                    }
+                  </div>
+                  <div class="border-t border-emerald-500/25 pt-2">
+                    <p class="text-[10px] text-emerald-300 uppercase">
+                      Number of Accompanying Guests · عدد المرافقين: {{ res.accompanying_guests?.length || 0 }}
+                    </p>
+                    @if (res.accompanying_guests && res.accompanying_guests.length > 0) {
+                      <p class="mt-0.5 text-sm font-semibold text-white" dir="auto">
+                        {{ res.accompanying_guests.join(' · ') }}
+                      </p>
+                    }
+                  </div>
+                  <div class="flex items-center justify-between border-t border-emerald-500/25 pt-2">
+                    <span class="text-xs font-semibold text-emerald-300">Total · الإجمالي</span>
+                    <span class="rounded-full bg-emerald-500 px-3 py-0.5 text-sm font-bold text-white">
+                      {{ res.total_guests || 1 }}
+                    </span>
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -142,7 +161,7 @@ import {
                   [disabled]="confirming()"
                   class="mt-4 w-full cursor-pointer rounded-full bg-emerald-500 py-3 text-sm font-bold text-white shadow hover:bg-emerald-600 disabled:opacity-60"
                 >
-                  {{ confirming() ? 'Confirming...' : 'Confirm Entry & Expire QR' }}
+                  {{ confirming() ? 'Confirming...' : 'Confirm Entry (' + (res.total_guests || 1) + ') & Expire QR' }}
                 </button>
                 <button
                   type="button"
@@ -216,10 +235,14 @@ import {
                   @for (g of filteredGuests(); track g.qr_token) {
                     <div class="flex items-center justify-between rounded-lg bg-[#1c1814] px-3 py-2 text-xs">
                       <div>
-                        <p class="font-semibold text-white" dir="auto">{{ g.attendee_name }}</p>
-                        <p class="text-[10px] text-[#b59c7d]">
-                          Party: {{ g.primary_guest_name }}
+                        <p class="font-semibold text-white" dir="auto">
+                          {{ g.primary_guest_name }} ({{ g.total_guests || 1 }})
                         </p>
+                        @if (g.accompanying_guests && g.accompanying_guests.length > 0) {
+                          <p class="text-[10px] text-[#b59c7d]" dir="auto">
+                            + {{ g.accompanying_guests.join(', ') }}
+                          </p>
+                        }
                       </div>
                       @if (g.is_used) {
                         <span class="rounded-full bg-red-900/50 px-2.5 py-0.5 text-[10px] font-bold text-red-200">

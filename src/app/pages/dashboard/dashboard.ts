@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import * as XLSX from 'xlsx';
 import {
   ActivityLogRecord,
   GuardRecord,
@@ -28,6 +29,8 @@ export class DashboardComponent {
   protected readonly loading = signal(true);
   protected readonly errorMsg = signal('');
   protected readonly noticeMsg = signal('');
+  protected readonly adminEmail = signal('');
+  protected readonly importingExcel = signal(false);
 
   protected readonly invitations = signal<InvitationRecord[]>([]);
   protected readonly qrPasses = signal<QrPassRecord[]>([]);
@@ -131,6 +134,7 @@ export class DashboardComponent {
   });
 
   constructor() {
+    this.supabase.getSession().then((s) => this.adminEmail.set(s?.user.email || ''));
     this.refreshAll();
   }
 
@@ -232,27 +236,108 @@ export class DashboardComponent {
 
   protected async confirmAndSendQr(inv: InvitationRecord): Promise<void> {
     this.errorMsg.set('');
-    const { passes, error } = await this.supabase.confirmInvitationAndGeneratePasses(inv);
+    const { totalGuests, error } = await this.supabase.confirmInvitationAndGeneratePasses(inv);
     if (error) {
       this.errorMsg.set(error);
       return;
     }
 
     const passLink = `${this.baseUrl()}/pass/${encodeURIComponent(inv.pass_token)}`;
-    const names = passes.map((p) => p.attendee_name).join(', ');
+    const accompanying = (inv.attendee_names ?? []).slice(1);
     const cleanPhone = this.cleanPhone(inv.phone);
 
     const msg =
       `مرحباً ${inv.primary_guest_name} 🤍\n` +
-      `تم تأكيد حضوركم لحفل زفاف أمجد ونور (${passes.length} بطاقة دخول).\n` +
-      `الأسماء: ${names}\n\n` +
-      `Welcome ${inv.primary_guest_name}! Your attendance is confirmed for ${passes.length} guest(s): ${names}.\n\n` +
-      `Please open the link below to view and save each person's QR entry pass. Each QR code is valid for ONE person and ONE-TIME entry only — please show it to the security guard at Rixos Gulf Hotel Doha:\n` +
+      `تم تأكيد حضوركم لحفل زفاف أمجد ونور.\n` +
+      `• الضيف الرئيسي: ${inv.primary_guest_name}\n` +
+      `• عدد المرافقين: ${accompanying.length}` +
+      (accompanying.length > 0 ? ` (${accompanying.join('، ')})` : '') +
+      `\n• الإجمالي: ${totalGuests}\n\n` +
+      `Welcome ${inv.primary_guest_name}! Your attendance is confirmed.\n` +
+      `• Primary Guest: ${inv.primary_guest_name}\n` +
+      `• Number of Accompanying Guests: ${accompanying.length}` +
+      (accompanying.length > 0 ? ` (${accompanying.join(', ')})` : '') +
+      `\n• Total: ${totalGuests}\n\n` +
+      `Open the link below to view and save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
       `${passLink}`;
 
     this.openWhatsApp(cleanPhone, msg);
-    this.showNotice(`Confirmed ${inv.primary_guest_name} & generated ${passes.length} QR pass(es).`);
+    this.showNotice(`Confirmed ${inv.primary_guest_name} & generated 1 QR pass (Total: ${totalGuests}).`);
     await this.refreshAll();
+  }
+
+  protected downloadSampleExcel(): void {
+    const sample = [
+      { Name: 'Ahmed Al-Malahi', Quantity: 3, Mobile: '+97455551234' },
+      { Name: 'Fatima Hassan', Quantity: 2, Mobile: '+97455559876' },
+    ];
+    const ws = XLSX.utils.json_to_sheet(sample);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Guests');
+    XLSX.writeFile(wb, 'guest-list-template.xlsx');
+  }
+
+  protected async onExcelFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.errorMsg.set('');
+    this.importingExcel.set(true);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const wb = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
+
+      const parsed: { primary_guest_name: string; phone: string; max_guests: number }[] = [];
+      let skipped = 0;
+
+      for (const row of rawRows) {
+        const keys = Object.keys(row);
+        const findVal = (patterns: string[]): string => {
+          const matchKey = keys.find((k) =>
+            patterns.some((p) => k.trim().toLowerCase().includes(p))
+          );
+          return matchKey ? String(row[matchKey] ?? '').trim() : '';
+        };
+
+        const name = findVal(['name', 'guest', 'الاسم', 'المدعو']);
+        const phone = findVal(['mobile', 'phone', 'whatsapp', 'tel', 'جوال', 'هاتف']);
+        const qtyRaw = findVal(['quantity', 'qty', 'count', 'attend', 'max', 'العدد', 'المجموع', 'عدد']);
+        const maxGuests = Math.max(1, Math.min(20, parseInt(qtyRaw, 10) || 1));
+
+        if (!name || !phone) {
+          skipped++;
+          continue;
+        }
+        parsed.push({ primary_guest_name: name, phone, max_guests: maxGuests });
+      }
+
+      if (parsed.length === 0) {
+        this.errorMsg.set(
+          'No valid rows found. Please include columns: Name, Quantity, and Mobile.'
+        );
+        return;
+      }
+
+      const { inserted, error } = await this.supabase.bulkCreateInvitations(parsed);
+      if (error) {
+        this.errorMsg.set(`Excel import failed: ${error}`);
+        return;
+      }
+
+      this.showNotice(
+        `Imported ${inserted} guest(s) from Excel${skipped > 0 ? ` (${skipped} skipped)` : ''}.`
+      );
+      await this.refreshAll();
+    } catch (err) {
+      this.errorMsg.set(`Could not read Excel file: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.importingExcel.set(false);
+      input.value = '';
+    }
   }
 
   protected async resendPassWhatsApp(inv: InvitationRecord): Promise<void> {

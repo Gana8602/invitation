@@ -9,7 +9,7 @@
             Amjad &amp; Noor
           </h1>
           <p class="text-[10px] tracking-[0.14em] text-[#8b6a3e] uppercase">
-            Wedding Admin Dashboard
+            Wedding Admin Dashboard @if (adminEmail()) { · {{ adminEmail() }} }
           </p>
         </div>
       </div>
@@ -245,9 +245,35 @@
 
       <!-- INVITATIONS TAB -->
       @if (activeTab() === 'invitations') {
-        <!-- Add Guest Form -->
+        <!-- Add Guest Form + Excel Import -->
         <div class="mb-4 rounded-2xl border border-[#8b6a3e]/25 bg-[#faf7f4] p-4">
-          <h2 class="mb-2.5 text-sm font-bold text-[#6d5439]">Add Guest to Invitation List</h2>
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-[#6d5439]">Add Guest / Import Excel Sheet</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                (click)="downloadSampleExcel()"
+                class="cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#6d5439] hover:bg-[#efe5db]"
+              >
+                ↓ Sample Excel
+              </button>
+              <label
+                class="cursor-pointer rounded-full bg-[#4a6638] px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#3d542e]"
+              >
+                {{ importingExcel() ? 'Importing...' : '↑ Import Excel' }}
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  (change)="onExcelFileSelected($event)"
+                  class="hidden"
+                  [disabled]="importingExcel()"
+                />
+              </label>
+            </div>
+          </div>
+          <p class="mb-2.5 text-[10px] text-[#8b6a3e]">
+            Excel columns: <strong>Name</strong> (guest name), <strong>Quantity</strong> (total attendees including main guest), <strong>Mobile</strong> (WhatsApp number with country code).
+          </p>
           <div class="grid gap-2.5 sm:grid-cols-[1.5fr_1.2fr_0.7fr_auto]">
             <input
               type="text"
@@ -617,6 +643,7 @@
             >
               <option value="all">All Actions</option>
               <option value="invitation_created">Invitation Created</option>
+              <option value="excel_imported">Excel Imported</option>
               <option value="invitation_sent">Invitation Sent</option>
               <option value="invitation_opened">Invitation Opened</option>
               <option value="rsvp_requested">RSVP Requested</option>
