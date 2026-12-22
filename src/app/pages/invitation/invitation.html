@@ -1,145 +1,228 @@
-<main #shellRef class="invitation-shell">
-  <!-- TRAVELLING CAR (car1.png) — drives from top to end on Open Invitation -->
-  @if (isOpened()) {
-  <img #travelCar src="assets/car1.webp" alt="Amjad & Noor Vintage Car" class="travel-car select-none"
-    [style.transform]="carTransform()" [style.opacity]="travelCarOpacity()" />
-  }
-
+<main
+  class="invitation-shell"
+  [class.is-scroll-locked]="!scrollUnlocked()"
+>
   <!-- TOP-RIGHT CONTROLS (Audio & Replay) — shown ONLY after Open Invitation is tapped -->
   @if (hasStarted()) {
-  <div class="fixed top-3.5 right-3.5 z-50 flex items-center gap-2">
-    <button type="button" (click)="toggleAudio()" [title]="isMuted() ? 'Unmute music' : 'Mute music'"
-      class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/85 p-1.5 text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]">
-      @if (isMuted()) {
-      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
-      </svg>
-      } @else {
-      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
-      </svg>
-      }
-    </button>
+    <div class="fixed top-3.5 right-3.5 z-50 flex items-center gap-2">
+      <button
+        type="button"
+        (click)="toggleAudio()"
+        [title]="isMuted() ? 'Unmute music' : 'Mute music'"
+        class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/90 p-1.5 text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]"
+      >
+        @if (isMuted()) {
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        } @else {
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        }
+      </button>
 
-    <button type="button" (click)="replayIntro()" title="Replay car animation"
-      class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/85 px-3 py-1.5 text-[11px] font-medium text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]">
-      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
-      </svg>
-      <span>Replay</span>
-    </button>
-  </div>
-  }
-
-  <!-- SECTION 1: COVER / HERO -->
-  <section #coverSection class="section-card flex flex-col items-center justify-center px-10 text-center"
-    style="background-image: url('assets/bg-cover.webp')">
-    <!-- Monogram Logo (visible initially, disappears strictly where car front reaches) -->
-    <img #introLogo src="assets/logo.webp" alt="Amjad & Noor Monogram" class="intro-logo select-none"
-      [style.opacity]="logoOpacity()" [style.clip-path]="logoClip()" />
-
-    <!-- Initial Play Action: Open Invitation Button (visible before animation starts) -->
-    @if (!hasStarted()) {
-    <div class="relative z-20 mt-72">
-      <button type="button" (click)="openInvitation()"
-        class="open-btn cursor-pointer rounded-full border border-[#8b6a3e]/65 bg-[#efe5db]/85 px-9 py-3 text-center shadow-md backdrop-blur-xs">
-        <span class="font-arabic-sans block text-base font-bold text-[#6d5439]" dir="rtl">
-          افتح الدعوة
-        </span>
-        <span class="font-english-sans block text-[11px] tracking-[0.16em] text-[#8b6a3e] uppercase">
-          Open Invitation
-        </span>
+      <button
+        type="button"
+        (click)="replayIntro()"
+        title="Replay car animation"
+        class="flex cursor-pointer items-center gap-1 rounded-full border border-[#8b6a3e]/35 bg-[#f6efe8]/90 px-3 py-1.5 text-[11px] font-medium text-[#7c5c33] shadow-sm backdrop-blur-sm transition hover:bg-[#f6efe8]"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
+        </svg>
+        <span>Replay</span>
       </button>
     </div>
+  }
+
+  <!-- SEGMENT 1 & 2: COVER WITH PARALLAX SIDE FLOWERS & BIG SLOW CAR -->
+  <section #coverStage class="cover-stage flex flex-col items-center justify-center px-8 text-center">
+    <!-- Left & Right Tall Parallax Flowers (move upwards at the same speed as car drives down) -->
+    <img
+      #flowerLeft
+      src="assets/flowers-left.webp"
+      alt=""
+      aria-hidden="true"
+      class="parallax-flower parallax-flower-left select-none"
+      [style.transform]="flowersTransform()"
+    />
+    <img
+      #flowerRight
+      src="assets/flowers-right.webp"
+      alt=""
+      aria-hidden="true"
+      class="parallax-flower parallax-flower-right select-none"
+      [style.transform]="flowersTransform()"
+    />
+
+    <!-- Initial Monogram + Names + Date (erased strictly where car front reaches) -->
+    <img
+      #introLogo
+      src="assets/monogram-full.webp"
+      alt="Amjad & Noor — 14 January 2027"
+      class="intro-logo select-none"
+      [style.opacity]="logoOpacity()"
+      [style.clip-path]="logoClip()"
+    />
+
+    <!-- Initial Play Action: Open Invitation Button (positioned cleanly at bottom) -->
+    @if (!hasStarted()) {
+      <div class="open-btn-wrap">
+        <button
+          type="button"
+          (click)="openInvitation()"
+          class="open-btn cursor-pointer whitespace-nowrap rounded-full border border-[#8b6a3e]/70 bg-[#e9dfd5]/90 px-9 py-2.5 text-center shadow-sm backdrop-blur-xs"
+        >
+          <span class="block text-base font-bold text-[#6d5439]" dir="rtl">
+            افتح الدعوة
+          </span>
+          <span class="block text-[11px] font-medium tracking-[0.12em] text-[#8b6a3e]">
+            Open Invitation
+          </span>
+        </button>
+      </div>
     }
 
-    <!-- Dynamic Cover Texts (appear strictly behind the car after it passes) -->
-    @if (isOpened()) {
-    <div #coverTexts class="car-reveal-layer relative z-20 flex flex-col items-center pt-10"
-      [style.clip-path]="coverTextsClip()">
-      <p class="font-arabic-sans text-lg font-medium tracking-wide text-[#7c5c33]" dir="rtl">
+    <!-- Big Vintage Car (car-1-01.png -> car-drive.webp) — drives slowly down & hides below cover -->
+    <img
+      #coverCar
+      src="assets/car-drive.webp"
+      alt="Amjad & Noor Vintage Car"
+      class="cover-car select-none"
+      [style.transform]="carTransform()"
+      [style.opacity]="carOpacity()"
+    />
+
+    <!-- Segment 2 Content (revealed strictly behind the car rear bumper) -->
+    <div
+      #coverTexts
+      class="car-reveal-layer relative z-20 flex flex-col items-center px-4"
+      [style.clip-path]="coverTextsClip()"
+    >
+      <p class="text-xl font-bold text-[#7c5c33]" dir="rtl">
         دعوة حفل زفاف
       </p>
-      <p class="font-english-sans mt-0.5 text-sm tracking-[0.18em] text-[#9b805c] uppercase">
+      <p class="mt-0.5 text-base font-medium tracking-wide text-[#9b805c]">
         Wedding Invitation
       </p>
 
-      <h1 class="font-arabic-serif gold-gradient-text mt-5 text-[2.85rem] leading-tight font-bold" dir="rtl">
-        أمجد ونور
-      </h1>
-      <p class="font-english-serif mt-1 text-2xl font-medium tracking-wide text-[#9b805c]">
+      <img
+        src="assets/names-gold.webp"
+        alt="أمجد و نور"
+        class="mt-4 w-56 max-w-full select-none"
+      />
+      <p class="mt-1 text-xl font-medium tracking-wide text-[#9b805c]">
         Amjad &amp; Noor
       </p>
 
-      <div class="mt-7 space-y-1">
-        <p class="font-arabic-sans text-sm font-medium text-[#7c5c33]" dir="rtl">بتاريخ</p>
-        <p class="font-english-sans text-xs tracking-[0.2em] text-[#9b805c] uppercase">on</p>
-        <p class="font-arabic-sans pt-1 text-xl font-semibold text-[#7c5c33]" dir="rtl">
+      <div class="mt-9 space-y-1">
+        <p class="text-xl font-bold text-[#6d5439]" dir="rtl">بتاريخ</p>
+        <p class="text-sm font-semibold text-[#7c5c33]">on</p>
+        <p class="pt-1 text-2xl font-bold text-[#7c5c33]" dir="rtl">
           ١٤ يناير ٢٠٢٧
         </p>
-        <p class="font-english-sans text-sm tracking-[0.14em] text-[#9b805c]">
+        <p class="text-base font-medium tracking-wide text-[#9b805c]">
           14 January 2027
         </p>
       </div>
     </div>
+
+    <!-- Scroll Cue (shown ONLY after car hides below and scroll unlocks) -->
+    @if (scrollUnlocked()) {
+      <button
+        type="button"
+        (click)="scrollToInvitation()"
+        class="scroll-cue absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center gap-0.5 text-[#7c5c33]/85"
+      >
+        <span class="text-[11px] font-semibold" dir="rtl">مرر للأسفل</span>
+        <span class="text-[10px] tracking-[0.14em] uppercase">Scroll Down</span>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
     }
   </section>
 
-  <!-- REMAINING SECTIONS (REVEALED BEHIND THE CAR AS IT DRIVES DOWN) -->
-  @if (isOpened()) {
-  <!-- SECTION 2: FORMAL INVITATION & VENUE -->
-  <section id="invitation-section" class="section-card" style="background-image: url('assets/bg-invitation.webp')">
-    <div #sec2Content
-      class="car-reveal-layer flex h-full w-full flex-col items-center justify-between px-7 py-14 text-center"
-      [style.clip-path]="sec2Clip()">
-      <div class="mt-3 space-y-1.5">
-        <p class="font-arabic-serif text-xl font-bold text-[#7c5c33]" dir="rtl">
-          بارك الله لهما وبارك عليهما وجمع بينهما في خير
-        </p>
-        <p class="font-english-sans text-[9px] tracking-[0.12em] text-[#8b6a3e] uppercase">
-          May Allah bestow blessings upon them to <br>live in welfare &amp; harmony
-        </p>
-      </div>
+  <!-- SEGMENT 3: FORMAL INVITATION (matches card segments/amjad and noor-03.png) -->
+  <section id="invitation-section" class="section-card">
+    <img src="assets/flowers-sec3.webp" alt="" aria-hidden="true" class="section-flower-overlay" />
 
-      <div class="space-y-3">
-        <p class="font-arabic-sans text-lg font-bold text-[#6d5439]" dir="rtl">تتشرف</p>
-        <p class="font-arabic-sans text-sm leading-relaxed font-semibold text-[#6d5439]" dir="rtl">
-          السيدة / منار ربيع الملاحي &nbsp; و &nbsp; السيدة / نائلة شكري الملاحي
-        </p>
+    <div class="relative z-10 flex h-full w-full flex-col items-center justify-between px-8 py-11 text-center">
+      <!-- Top Blessing Calligraphy -->
+      <img
+        src="assets/blessing-top.webp"
+        alt="بارك الله لهما وبارك عليهما وجمع بينهما في خير"
+        class="reveal-widget mt-2 w-60 max-w-[82%] select-none"
+      />
 
-        <div class="pt-2">
-          <p class="font-arabic-sans text-base font-medium text-[#7c5c33]" dir="rtl">
-            بدعوتكم لحضور حفل زفاف نجليهما
+      <!-- Hosts -->
+      <div class="reveal-widget reveal-delay-1 w-full space-y-2.5">
+        <p class="text-lg font-bold text-[#6d5439]" dir="rtl">تتشرف</p>
+
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1 px-2 text-center">
+          <div>
+            <p class="text-[10px] font-medium text-[#8b6a3e]">Mrs. السيدة</p>
+            <p class="text-[11px] font-bold text-[#6d5439]" dir="rtl">نائلة شكري الملاحي</p>
+            <p class="text-[9px] text-[#8b6a3e]">Naela Shukri Al-Malahi</p>
+          </div>
+          <div class="px-1.5 text-center font-bold text-[#7c5c33]">
+            <p class="text-xs" dir="rtl">و</p>
+            <p class="text-[10px] text-[#8b6a3e]">&amp;</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-medium text-[#8b6a3e]">Mrs. السيدة</p>
+            <p class="text-[11px] font-bold text-[#6d5439]" dir="rtl">منار ربيع الملاحي</p>
+            <p class="text-[9px] text-[#8b6a3e]">Manar Rabi El Malahi</p>
+          </div>
+        </div>
+
+        <div class="pt-3">
+          <p class="text-sm font-bold text-[#7c5c33]" dir="rtl">
+            بدعوتكم لحضور حفل زفاف
           </p>
-          <p class="font-english-sans text-xs text-[#9b805c]">
-            Invite you to attend the wedding of their children
+          <p class="text-[11px] font-medium text-[#8b6a3e]">
+            Cordially Invite you to attend the wedding of
           </p>
         </div>
 
-        <div class="py-2">
-          <h2 class="font-arabic-serif gold-gradient-text text-5xl font-bold" dir="rtl">
-            أمجد ونور
-          </h2>
-          <p class="font-english-serif mt-1 text-2xl font-medium text-[#9b805c]">
-            Amjad &amp; Noor
-          </p>
+        <!-- Daughter Noor & Son Amjad with tight-cropped gold calligraphy image -->
+        <div class="pt-2">
+          <div class="mx-auto grid w-[92%] max-w-[285px] grid-cols-[1fr_auto_1fr] items-end text-center text-[11px] font-semibold text-[#6d5439]">
+            <div>
+              <p dir="rtl">ابنتها</p>
+              <p class="text-[10px] font-medium text-[#8b6a3e]">Daughter</p>
+            </div>
+            <div class="w-10"></div>
+            <div>
+              <p dir="rtl">نجلها</p>
+              <p class="text-[10px] font-medium text-[#8b6a3e]">Son</p>
+            </div>
+          </div>
+          <img
+            src="assets/names-gold.webp"
+            alt="أمجد و نور"
+            class="mx-auto mt-1 w-[92%] max-w-[285px] select-none"
+          />
+          <div class="mx-auto mt-1 grid w-[92%] max-w-[285px] grid-cols-[1fr_auto_1fr] items-center text-center text-sm font-semibold text-[#9b805c]">
+            <span>Noor</span>
+            <span class="w-10 text-xs">&amp;</span>
+            <span>Amjad</span>
+          </div>
         </div>
       </div>
 
       <!-- Date / Time / Place Bar -->
-      <div class="grid w-full grid-cols-3 items-start gap-2 border-y border-[#8b6a3e]/25 py-4 text-center">
+      <div class="reveal-widget reveal-delay-2 grid w-full grid-cols-3 items-start gap-2 border-y border-[#8b6a3e]/20 py-3.5 text-center">
         <div class="flex flex-col items-center gap-1 px-1">
           <svg class="h-5 w-5 text-[#7c5c33]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
-          <p class="font-arabic-sans text-xs font-bold text-[#6d5439]" dir="rtl">التاريخ</p>
-          <p class="font-english-sans text-[10px] text-[#9b805c]">Date</p>
-          <p class="font-arabic-sans mt-1 text-[11px] font-semibold text-[#6d5439]" dir="rtl">
+          <p class="mt-0.5 text-[11px] font-bold text-[#6d5439]" dir="rtl">
             الخميس ١٤ يناير ٢٠٢٧
           </p>
-          <p class="font-english-sans text-[10px] leading-tight text-[#7c5c33]">
+          <p class="text-[9.5px] leading-tight text-[#7c5c33]">
             Thursday 14 January 2027
           </p>
         </div>
@@ -149,398 +232,597 @@
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
           </svg>
-          <p class="font-arabic-sans text-xs font-bold text-[#6d5439]" dir="rtl">الوقت</p>
-          <p class="font-english-sans text-[10px] text-[#9b805c]">Time</p>
-          <p class="font-arabic-sans mt-1 text-[11px] font-semibold text-[#6d5439]" dir="rtl">
+          <p class="mt-0.5 text-[11px] font-bold text-[#6d5439]" dir="rtl">
             ٧:٠٠ مساءً
           </p>
-          <p class="font-english-sans text-[10px] text-[#7c5c33]">7:00 PM</p>
+          <p class="text-[10px] text-[#7c5c33]">7:00 PM</p>
         </div>
 
-        <a href="https://maps.google.com/?q=Rixos+Gulf+Hotel+Doha" target="_blank" rel="noopener"
-          class="flex flex-col items-center gap-1 px-1 transition hover:opacity-80">
+        <a
+          href="https://maps.google.com/?q=Rixos+Gulf+Hotel+Doha"
+          target="_blank"
+          rel="noopener"
+          class="flex flex-col items-center gap-1 px-1 transition hover:opacity-80"
+        >
           <svg class="h-5 w-5 text-[#7c5c33]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
             <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
             <circle cx="12" cy="11" r="2.2" />
           </svg>
-          <p class="font-arabic-sans text-xs font-bold text-[#6d5439]" dir="rtl">المكان</p>
-          <p class="font-english-sans text-[10px] text-[#9b805c]">Place</p>
-          <p class="font-arabic-sans mt-1 text-[11px] font-semibold text-[#6d5439]" dir="rtl">
+          <p class="mt-0.5 text-[11px] font-bold text-[#6d5439]" dir="rtl">
             فندق ريكسوس الخليج
           </p>
-          <p class="font-english-sans text-[10px] leading-tight text-[#7c5c33] underline decoration-[#8b6a3e]/40">
+          <p class="text-[9.5px] leading-tight text-[#7c5c33] underline decoration-[#8b6a3e]/40">
             Rixos Gulf Hotel Doha
           </p>
         </a>
       </div>
 
-      <div class="mb-2 space-y-1">
-        <p class="font-arabic-sans text-sm font-bold text-[#6d5439]" dir="rtl">
+      <!-- Closing Note -->
+      <div class="reveal-widget reveal-delay-3 mb-6 space-y-1">
+        <p class="text-sm font-bold text-[#6d5439]" dir="rtl">
           حضوركم يزيد الليلة انساً وجمالاً
         </p>
-        <p class="font-arabic-sans text-sm font-bold text-[#6d5439]" dir="rtl">
+        <p class="text-sm font-bold text-[#6d5439]" dir="rtl">
           في انتظار اطلالتكم البهية
         </p>
-        <p class="font-english-sans pt-1 text-[11px] text-[#8b6a3e]">
+        <p class="pt-1 text-[10.5px] font-medium text-[#8b6a3e]">
           Your presence will make our night complete.
         </p>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 3: THE DETAILS / EVENT TIMELINE -->
-  <section class="section-card" style="background-image: url('assets/bg-details.webp')">
-    <div #sec3Content class="car-reveal-layer flex h-full w-full flex-col justify-between py-14 pr-7 pl-[26%]"
-      [style.clip-path]="sec3Clip()">
-      <div class="-ml-[6%] text-center">
-        <h2 class="font-arabic-sans text-3xl font-bold text-[#7c5c33]" dir="rtl">
+  <!-- SEGMENT 4: THE DETAILS (4 items matching card segments/amjad and noor-04.png) -->
+  <section class="section-card">
+    <img src="assets/flowers-sec4.webp" alt="" aria-hidden="true" class="section-flower-overlay" />
+
+    <div class="relative z-10 flex h-full w-full flex-col justify-between py-14 pr-7 pl-[26%]">
+      <div class="reveal-widget -ml-[6%] text-center">
+        <h2 class="text-3xl font-bold text-[#7c5c33]" dir="rtl">
           تفاصيل الحفل
         </h2>
-        <p class="font-english-sans text-lg tracking-wide text-[#9b805c]">
+        <p class="text-lg font-medium tracking-wide text-[#9b805c]">
           The Details
         </p>
       </div>
 
-      <div class="flex flex-1 flex-col justify-evenly py-4">
-        @for (item of timeline; track item.enTitle) {
-        <div class="flex items-center gap-5">
-          <img [src]="item.icon" [alt]="item.enTitle" class="h-12 w-12 shrink-0 object-contain select-none" />
-          <div class="text-left">
-            <p class="font-arabic-sans text-sm font-bold text-[#6d5439]" dir="rtl">
-              {{ item.arTitle }}
-            </p>
-            <p class="font-english-sans text-xs text-[#8b6a3e]">
-              {{ item.enTitle }}
-            </p>
-            <p class="font-english-sans mt-0.5 text-sm font-bold text-[#6d5439]">
-              {{ item.time }}
-            </p>
+      <div class="flex flex-1 flex-col justify-evenly py-6">
+        @for (item of timeline; track item.enTitle; let i = $index) {
+          <div class="reveal-widget flex items-center gap-5" [class]="'reveal-delay-' + (i + 1)">
+            <img
+              [src]="item.icon"
+              [alt]="item.enTitle"
+              class="h-14 w-14 shrink-0 object-contain select-none"
+            />
+            <div class="text-left">
+              <p class="text-sm font-bold text-[#6d5439]" dir="rtl">
+                {{ item.arTitle }}
+              </p>
+              <p class="text-xs font-medium text-[#8b6a3e]">
+                {{ item.enTitle }}
+              </p>
+              <p class="mt-0.5 text-sm font-bold text-[#6d5439]">
+                {{ item.time }}
+              </p>
+            </div>
           </div>
-        </div>
         }
       </div>
     </div>
   </section>
 
-  <!-- SECTION 4: CONFIRM ATTENDANCE & GUEST BOOK -->
-  <section class="section-card" style="background-image: url('assets/bg-rsvp.webp')">
-    <div #sec4Content class="car-reveal-layer flex h-full w-full flex-col justify-center gap-4 px-5 pt-24 pb-10"
-      [style.clip-path]="sec4Clip()">
-      <!-- Confirm Attendance (connected to Supabase) -->
-      <div>
+  <!-- SEGMENT 5: CONFIRM ATTENDANCE & GUEST BOOK (connected to Supabase) -->
+  <section class="section-card">
+    <img src="assets/flowers-sec5.webp" alt="" aria-hidden="true" class="section-flower-overlay" />
+
+    <div class="relative z-10 flex h-full w-full flex-col justify-center gap-4 px-5 pt-24 pb-10">
+      <!-- Confirm Attendance -->
+      <div class="reveal-widget">
         <div class="mb-1.5 text-right">
-          <h2 class="font-arabic-sans text-lg font-bold text-[#7c5c33]" dir="rtl">
+          <h2 class="text-lg font-bold text-[#7c5c33]" dir="rtl">
             أكد حضورك
           </h2>
-          <p class="font-english-sans text-[11px] font-medium text-[#7c5c33]">
+          <p class="text-[11px] font-medium text-[#7c5c33]">
             Confirm your Attendance
           </p>
         </div>
 
-        <div class="rounded-xl border border-[#8b6a3e]/45 bg-[#ebe1d6]/60 p-3.5 text-center backdrop-blur-xs">
-          @if (!rsvpConfirmed()) {
-          <!-- Guest Name -->
-          <div class="mb-2 flex items-center gap-2">
-            <input type="text" [(ngModel)]="rsvpName" placeholder="Full name *"
-              class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]" />
-            <span class="font-arabic-sans w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
-              الاسم *
-            </span>
-          </div>
+        <div class="rounded-xl border border-[#8b6a3e]/45 bg-[#e9dfd5]/75 p-3.5 text-center backdrop-blur-xs">
+          @if (inviteInfo(); as inv) {
+            <!-- PERSONALIZED INVITE FLOW (/?invite=<token>) -->
+            @if (inv.status === 'confirmed' && inv.pass_token) {
+              <div class="space-y-2 py-2">
+                <p class="text-sm font-bold text-[#4a6638]" dir="rtl">
+                  تم تأكيد حضوركم بنجاح ✓
+                </p>
+                <p class="text-xs text-[#6d5439]">
+                  Confirmed for {{ inv.attendee_names.length }} guest(s), {{ inv.primary_guest_name }}!
+                </p>
+                <a
+                  [routerLink]="['/pass', inv.pass_token]"
+                  class="mt-2 inline-block rounded-full bg-[#7c5c33] px-6 py-2 text-xs font-semibold text-white transition hover:bg-[#6d5439]"
+                >
+                  View QR Entry Passes · عرض بطاقات الدخول
+                </a>
+              </div>
+            } @else if (inv.status === 'requested' || rsvpConfirmed()) {
+              <div class="space-y-1.5 py-2">
+                <p class="text-sm font-bold text-[#6d5439]" dir="rtl">
+                  تم إرسال طلب الحضور بنجاح ✓
+                </p>
+                <p class="text-xs text-[#8b6a3e]">
+                  Request received for {{ inv.requested_count }} guest(s):
+                  {{ inv.attendee_names.join(', ') }}
+                </p>
+                <p class="text-[10px] text-[#9b805c]">
+                  You will receive your personalized QR passes on WhatsApp once confirmed.
+                </p>
+                <button
+                  type="button"
+                  (click)="openNamesPopup()"
+                  class="mt-1 cursor-pointer text-[11px] font-semibold text-[#7c5c33] underline"
+                >
+                  Update Names
+                </button>
+              </div>
+            } @else {
+              <p class="text-xs font-semibold text-[#6d5439]">
+                Welcome, <span class="font-bold">{{ inv.primary_guest_name }}</span>
+              </p>
+              <p class="mt-0.5 text-[11px] text-[#8b6a3e]" dir="rtl">
+                اختر عدد الحضور (الحد الأقصى {{ inv.max_guests }})
+              </p>
 
-          <!-- Phone (optional) -->
-          <div class="mb-2 flex items-center gap-2">
-            <input type="tel" [(ngModel)]="rsvpPhone" placeholder="Phone (optional)"
-              class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]" />
-            <span class="font-arabic-sans w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
-              الهاتف
-            </span>
-          </div>
+              <div class="mt-3 flex items-center justify-center gap-3">
+                <select
+                  [(ngModel)]="guestCount"
+                  aria-label="Number of guests"
+                  class="rounded-md border border-[#8b6a3e]/45 bg-[#faf7f4] px-3 py-1.5 text-sm font-bold text-[#6d5439] outline-none focus:border-[#7c5c33]"
+                >
+                  @for (num of allowedCounts(); track num) {
+                    <option [value]="num">{{ num }}</option>
+                  }
+                </select>
+                <div class="text-left">
+                  <p class="text-xs font-bold text-[#6d5439]" dir="rtl">عدد الضيوف</p>
+                  <p class="text-[10px] text-[#8b6a3e]">Guests (max {{ inv.max_guests }})</p>
+                </div>
+              </div>
 
-          <!-- Attending / Declined + Guest Count -->
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <div class="flex flex-1 overflow-hidden rounded-md border border-[#8b6a3e]/40 text-[10px] font-semibold">
-              <button type="button" (click)="rsvpStatus = 'confirmed'" class="flex-1 cursor-pointer py-1.5 transition"
-                [class.bg-[#7c5c33]]="rsvpStatus === 'confirmed'" [class.text-white]="rsvpStatus === 'confirmed'"
-                [class.bg-[#faf7f4]]="rsvpStatus !== 'confirmed'" [class.text-[#6d5439]]="rsvpStatus !== 'confirmed'">
-                Attending · سأحضر
+              <button
+                type="button"
+                (click)="openNamesPopup()"
+                class="mt-3 cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#7c5c33] px-7 py-2 text-white transition hover:bg-[#6d5439]"
+              >
+                <span class="block text-xs font-bold" dir="rtl">أدخل أسماء الحضور</span>
+                <span class="block text-[10px] opacity-90">Enter Attendee Names</span>
               </button>
-              <button type="button" (click)="rsvpStatus = 'declined'" class="flex-1 cursor-pointer py-1.5 transition"
-                [class.bg-[#7c5c33]]="rsvpStatus === 'declined'" [class.text-white]="rsvpStatus === 'declined'"
-                [class.bg-[#faf7f4]]="rsvpStatus !== 'declined'" [class.text-[#6d5439]]="rsvpStatus !== 'declined'">
-                Decline · أعتذر
-              </button>
+            }
+          } @else if (!rsvpConfirmed()) {
+            <!-- GENERAL FALLBACK RSVP (no invite token) -->
+            <div class="mb-2 flex items-center gap-2">
+              <input
+                type="text"
+                [(ngModel)]="rsvpName"
+                placeholder="Full name *"
+                class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+              />
+              <span class="w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
+                الاسم *
+              </span>
             </div>
 
-            @if (rsvpStatus === 'confirmed') {
-            <select [(ngModel)]="guestCount" aria-label="Number of guests"
-              class="rounded-md border border-[#8b6a3e]/40 bg-[#faf7f4] px-2 py-1 text-xs font-semibold text-[#6d5439] outline-none focus:border-[#7c5c33]">
-              @for (num of [1, 2, 3, 4, 5, 6]; track num) {
-              <option [value]="num">{{ num }}</option>
+            <div class="mb-2 flex items-center gap-2">
+              <input
+                type="tel"
+                [(ngModel)]="rsvpPhone"
+                placeholder="Phone (optional)"
+                class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+              />
+              <span class="w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
+                الهاتف
+              </span>
+            </div>
+
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div class="flex flex-1 overflow-hidden rounded-md border border-[#8b6a3e]/40 text-[10px] font-semibold">
+                <button
+                  type="button"
+                  (click)="rsvpStatus = 'confirmed'"
+                  class="flex-1 cursor-pointer py-1.5 transition"
+                  [class.bg-[#7c5c33]]="rsvpStatus === 'confirmed'"
+                  [class.text-white]="rsvpStatus === 'confirmed'"
+                  [class.bg-[#faf7f4]]="rsvpStatus !== 'confirmed'"
+                  [class.text-[#6d5439]]="rsvpStatus !== 'confirmed'"
+                >
+                  Attending · سأحضر
+                </button>
+                <button
+                  type="button"
+                  (click)="rsvpStatus = 'declined'"
+                  class="flex-1 cursor-pointer py-1.5 transition"
+                  [class.bg-[#7c5c33]]="rsvpStatus === 'declined'"
+                  [class.text-white]="rsvpStatus === 'declined'"
+                  [class.bg-[#faf7f4]]="rsvpStatus !== 'declined'"
+                  [class.text-[#6d5439]]="rsvpStatus !== 'declined'"
+                >
+                  Decline · أعتذر
+                </button>
+              </div>
+
+              @if (rsvpStatus === 'confirmed') {
+                <select
+                  [(ngModel)]="guestCount"
+                  aria-label="Number of guests"
+                  class="rounded-md border border-[#8b6a3e]/40 bg-[#faf7f4] px-2 py-1 text-xs font-semibold text-[#6d5439] outline-none focus:border-[#7c5c33]"
+                >
+                  @for (num of [1, 2, 3, 4, 5, 6]; track num) {
+                    <option [value]="num">{{ num }}</option>
+                  }
+                </select>
               }
-            </select>
+            </div>
+
+            <input
+              type="text"
+              [(ngModel)]="rsvpNote"
+              placeholder="Optional note / ملاحظة"
+              class="mb-2 w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1 text-[11px] text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+            />
+
+            @if (rsvpError()) {
+              <p class="mb-2 text-[11px] text-[#9b3b3b]">{{ rsvpError() }}</p>
             }
-          </div>
 
-          <!-- Note (optional) -->
-          <input type="text" [(ngModel)]="rsvpNote" placeholder="Optional note / ملاحظة"
-            class="mb-2 w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1 text-[11px] text-[#6d5439] outline-none focus:border-[#8b6a3e]" />
-
-          @if (rsvpError()) {
-          <p class="mb-2 text-[11px] text-[#9b3b3b]">{{ rsvpError() }}</p>
-          }
-
-          <button type="button" (click)="confirmAttendance()" [disabled]="rsvpSubmitting()"
-            class="cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#f6efe8]/90 px-6 py-1.5 transition hover:bg-[#f6efe8] disabled:opacity-60">
-            <span class="font-arabic-sans block text-xs font-bold text-[#6d5439]" dir="rtl">
-              {{ rsvpSubmitting() ? 'جاري الحفظ...' : 'اضغط هنا للتأكيد' }}
-            </span>
-            <span class="font-english-sans block text-[10px] font-semibold text-[#8b6a3e]">
-              {{ rsvpSubmitting() ? 'Saving...' : 'Confirm' }}
-            </span>
-          </button>
+            <button
+              type="button"
+              (click)="confirmAttendance()"
+              [disabled]="rsvpSubmitting()"
+              class="cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#f6efe8]/90 px-6 py-1.5 transition hover:bg-[#f6efe8] disabled:opacity-60"
+            >
+              <span class="block text-xs font-bold text-[#6d5439]" dir="rtl">
+                {{ rsvpSubmitting() ? 'جاري الحفظ...' : 'اضغط هنا للتأكيد' }}
+              </span>
+              <span class="block text-[10px] font-semibold text-[#8b6a3e]">
+                {{ rsvpSubmitting() ? 'Saving...' : 'Confirm' }}
+              </span>
+            </button>
           } @else {
-          <div class="py-2">
-            <p class="font-arabic-sans text-sm font-bold text-[#6d5439]" dir="rtl">
-              {{ rsvpStatus === 'confirmed' ? 'تم تأكيد حضورك بنجاح ✓' : 'تم تسجيل اعتذارك، شكراً لك' }}
-            </p>
-            <p class="font-english-sans mt-0.5 text-xs text-[#8b6a3e]">
-              {{ rsvpStatus === 'confirmed'
-              ? 'Thank you ' + rsvpName + '! (' + guestCount + ' guest' + (guestCount > 1 ? 's' : '') + ')'
-              : 'Thank you for letting us know, ' + rsvpName + '.' }}
-            </p>
-          </div>
+            <div class="py-2">
+              <p class="text-sm font-bold text-[#6d5439]" dir="rtl">
+                {{ rsvpStatus === 'confirmed' ? 'تم تأكيد حضورك بنجاح ✓' : 'تم تسجيل اعتذارك، شكراً لك' }}
+              </p>
+              <p class="mt-0.5 text-xs text-[#8b6a3e]">
+                {{ rsvpStatus === 'confirmed'
+                  ? 'Thank you ' + rsvpName + '! (' + guestCount + ' guest' + (guestCount > 1 ? 's' : '') + ')'
+                  : 'Thank you for letting us know, ' + rsvpName + '.' }}
+              </p>
+            </div>
           }
         </div>
       </div>
 
-      <!-- Guest Book -->
-      <div>
+      <!-- Guest Book (private: shows only wishes submitted in this session) -->
+      <div class="reveal-widget reveal-delay-2">
         <div class="mb-1.5 text-right">
-          <h2 class="font-arabic-sans text-lg font-bold text-[#7c5c33]" dir="rtl">
+          <h2 class="text-lg font-bold text-[#7c5c33]" dir="rtl">
             تهنئة العروسين
           </h2>
-          <p class="font-english-sans text-[11px] font-medium text-[#7c5c33]">
+          <p class="text-[11px] font-medium text-[#7c5c33]">
             Guest Book
           </p>
         </div>
 
-        <div class="rounded-xl border border-[#8b6a3e]/45 bg-[#ebe1d6]/60 p-3.5 backdrop-blur-xs">
+        <div class="rounded-xl border border-[#8b6a3e]/45 bg-[#e9dfd5]/75 p-3.5 backdrop-blur-xs">
           <div class="mb-2 flex items-center gap-2">
-            <input type="text" [(ngModel)]="wishName" placeholder="Your name"
-              class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]" />
-            <span class="font-arabic-sans w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
+            <input
+              type="text"
+              [(ngModel)]="wishName"
+              placeholder="Your name"
+              class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-2.5 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+            />
+            <span class="w-16 shrink-0 text-right text-[11px] font-bold text-[#6d5439]" dir="rtl">
               اسم الضيف
             </span>
           </div>
 
-          <textarea rows="2" [(ngModel)]="wishMessage"
+          <textarea
+            rows="2"
+            [(ngModel)]="wishMessage"
             placeholder="Write your congratulations message here / اكتب التهنئة هنا"
-            class="w-full resize-none rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] p-2 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]"></textarea>
+            class="w-full resize-none rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] p-2 text-xs text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+          ></textarea>
 
           @if (wishError()) {
-          <p class="mt-1 text-center text-[11px] text-[#9b3b3b]">{{ wishError() }}</p>
+            <p class="mt-1 text-center text-[11px] text-[#9b3b3b]">{{ wishError() }}</p>
           }
 
           <div class="mt-2 text-center">
-            <button type="button" (click)="sendWish()" [disabled]="wishSubmitting()"
-              class="cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#f6efe8]/90 px-6 py-1.5 transition hover:bg-[#f6efe8] disabled:opacity-60">
-              <span class="font-arabic-sans block text-xs font-bold text-[#6d5439]" dir="rtl">
+            <button
+              type="button"
+              (click)="sendWish()"
+              [disabled]="wishSubmitting()"
+              class="cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#f6efe8]/90 px-6 py-1.5 transition hover:bg-[#f6efe8] disabled:opacity-60"
+            >
+              <span class="block text-xs font-bold text-[#6d5439]" dir="rtl">
                 {{ wishSubmitting() ? 'جاري الإرسال...' : 'ارسل التهنئة' }}
               </span>
-              <span class="font-english-sans block text-[10px] font-semibold text-[#8b6a3e]">
+              <span class="block text-[10px] font-semibold text-[#8b6a3e]">
                 {{ wishSubmitting() ? 'Sending...' : 'Send message' }}
               </span>
             </button>
           </div>
 
           @if (wishSent()) {
-          <p class="mt-1.5 text-center text-[11px] font-medium text-[#7c5c33]">
-            Thank you for your warm wishes! / شكراً لتهنئتكم
-          </p>
+            <p class="mt-1.5 text-center text-[11px] font-medium text-[#7c5c33]">
+              Thank you for your warm wishes! / شكراً لتهنئتكم
+            </p>
           }
 
           @if (wishes().length > 0) {
-          <div class="mt-2.5 max-h-20 space-y-1 overflow-y-auto border-t border-[#8b6a3e]/20 pt-2">
-            @for (w of wishes(); track w.id) {
-            <div class="rounded bg-[#faf7f4]/80 px-2.5 py-1 text-left text-[11px]" dir="auto">
-              <span class="font-semibold text-[#6d5439]">{{ w.guest_name }}:</span>
-              <span class="ml-1 text-[#8b6a3e]">{{ w.message }}</span>
+            <div class="mt-2.5 max-h-20 space-y-1 overflow-y-auto border-t border-[#8b6a3e]/20 pt-2">
+              @for (w of wishes(); track w.id) {
+                <div class="rounded bg-[#faf7f4]/80 px-2.5 py-1 text-left text-[11px]" dir="auto">
+                  <span class="font-semibold text-[#6d5439]">{{ w.guest_name }}:</span>
+                  <span class="ml-1 text-[#8b6a3e]">{{ w.message }}</span>
+                </div>
+              }
             </div>
-            }
-          </div>
           }
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 4B: VOICE NOTE / AUDIO GUEST BOOK -->
-  <section class="section-card" style="background-image: url('assets/bg-rsvp.webp')">
-    <div #secVoiceContent class="car-reveal-layer flex h-full w-full flex-col justify-center gap-5 px-6 pt-28 pb-16"
-      [style.clip-path]="secVoiceClip()">
-      <div class="text-center">
-        <h2 class="font-arabic-sans text-2xl font-bold text-[#7c5c33]" dir="rtl">
+  <!-- SEGMENT 5B: VOICE NOTE / AUDIO GUEST BOOK -->
+  <section class="section-card">
+    <img src="assets/flowers-sec5.webp" alt="" aria-hidden="true" class="section-flower-overlay" />
+
+    <div class="relative z-10 flex h-full w-full flex-col justify-center gap-5 px-6 pt-24 pb-16">
+      <div class="reveal-widget text-center">
+        <h2 class="text-2xl font-bold text-[#7c5c33]" dir="rtl">
           تسجيل تهنئة صوتية
         </h2>
-        <p class="font-english-sans text-xs tracking-[0.14em] text-[#8b6a3e] uppercase">
+        <p class="text-xs font-medium tracking-[0.14em] text-[#8b6a3e] uppercase">
           Audio Guest Book · Voice Note
         </p>
       </div>
 
-      <div class="rounded-xl border border-[#8b6a3e]/45 bg-[#ebe1d6]/65 p-5 text-center backdrop-blur-xs">
-        <!-- Sender Name -->
+      <div class="reveal-widget reveal-delay-2 rounded-xl border border-[#8b6a3e]/45 bg-[#e9dfd5]/80 p-5 text-center backdrop-blur-xs">
         <div class="mb-4 flex items-center gap-3">
-          <input type="text" [(ngModel)]="voiceSender" placeholder="Your name (optional)"
-            class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-3 py-1.5 text-sm text-[#6d5439] outline-none focus:border-[#8b6a3e]" />
+          <input
+            type="text"
+            [(ngModel)]="voiceSender"
+            placeholder="Your name (optional)"
+            class="w-full rounded-md border border-[#8b6a3e]/25 bg-[#faf7f4] px-3 py-1.5 text-sm text-[#6d5439] outline-none focus:border-[#8b6a3e]"
+          />
           <div class="shrink-0 text-right">
-            <p class="font-arabic-sans text-xs font-bold text-[#6d5439]" dir="rtl">الاسم</p>
-            <p class="font-english-sans text-[10px] text-[#8b6a3e]">Name</p>
+            <p class="text-xs font-bold text-[#6d5439]" dir="rtl">الاسم</p>
+            <p class="text-[10px] text-[#8b6a3e]">Name</p>
           </div>
         </div>
 
-        <!-- Record / Stop Button -->
-        <button type="button" (click)="toggleRecording()"
+        <button
+          type="button"
+          (click)="toggleRecording()"
           class="mx-auto flex cursor-pointer items-center gap-3 rounded-full border border-[#8b6a3e]/60 px-7 py-3 transition"
-          [class.bg-[#9b3b3b]]="isRecording()" [class.text-white]="isRecording()"
-          [class.bg-[#f6efe8]/90]="!isRecording()" [class.text-[#6d5439]]="!isRecording()">
+          [class.bg-[#9b3b3b]]="isRecording()"
+          [class.text-white]="isRecording()"
+          [class.bg-[#f6efe8]/90]="!isRecording()"
+          [class.text-[#6d5439]]="!isRecording()"
+        >
           @if (isRecording()) {
-          <span class="h-3 w-3 animate-ping rounded-full bg-white"></span>
-          <span class="font-english-sans text-xs font-semibold">
-            Stop Recording · {{ formatRecTime(recordingSeconds()) }}
-          </span>
+            <span class="h-3 w-3 animate-ping rounded-full bg-white"></span>
+            <span class="text-xs font-semibold">
+              Stop Recording · {{ formatRecTime(recordingSeconds()) }}
+            </span>
           } @else {
-          <svg class="h-5 w-5 text-[#7c5c33]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="9" y="2" width="6" height="11" rx="3" />
-            <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" stroke-linecap="round" />
-          </svg>
-          <div class="text-left">
-            <span class="font-arabic-sans block text-xs font-bold" dir="rtl">
-              اضغط هنا لإرسال تهنئة صوتية
-            </span>
-            <span class="font-english-sans block text-[10px] text-[#8b6a3e]">
-              Tap to record a voice note
-            </span>
-          </div>
+            <svg class="h-5 w-5 text-[#7c5c33]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="9" y="2" width="6" height="11" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" stroke-linecap="round" />
+            </svg>
+            <div class="text-left">
+              <span class="block text-xs font-bold" dir="rtl">
+                اضغط هنا لإرسال تهنئة صوتية
+              </span>
+              <span class="block text-[10px] text-[#8b6a3e]">
+                Tap to record a voice note
+              </span>
+            </div>
           }
         </button>
 
         @if (voiceUploading()) {
-        <p class="mt-3 text-xs font-medium text-[#7c5c33]">
-          Uploading voice note... / جاري حفظ الرسالة الصوتية
-        </p>
+          <p class="mt-3 text-xs font-medium text-[#7c5c33]">
+            Uploading voice note... / جاري حفظ الرسالة الصوتية
+          </p>
         }
 
         @if (voiceSaved()) {
-        <p class="mt-3 text-xs font-medium text-[#5c7c48]">
-          Voice note sent to the couple! ✓ / تم إرسال رسالتك الصوتية
-        </p>
+          <p class="mt-3 text-xs font-medium text-[#5c7c48]">
+            Voice note sent to the couple! ✓ / تم إرسال رسالتك الصوتية
+          </p>
         }
 
         @if (voiceError()) {
-        <p class="mt-3 text-xs text-[#9b3b3b]">{{ voiceError() }}</p>
+          <p class="mt-3 text-xs text-[#9b3b3b]">{{ voiceError() }}</p>
         }
 
-        <!-- Recorded Voice Notes List -->
         @if (voiceNotes().length > 0) {
-        <div class="mt-4 max-h-40 space-y-2 overflow-y-auto border-t border-[#8b6a3e]/20 pt-3 text-left">
-          @for (note of voiceNotes(); track note.url) {
-          <div class="rounded-lg bg-[#faf7f4]/90 p-2.5">
-            <div class="mb-1 flex items-center justify-between text-xs font-semibold text-[#6d5439]">
-              <span>{{ note.sender }}</span>
-              <span class="text-[#8b6a3e]">{{ note.duration }}</span>
-            </div>
-            <audio controls [src]="note.url" class="h-8 w-full"></audio>
+          <div class="mt-4 max-h-40 space-y-2 overflow-y-auto border-t border-[#8b6a3e]/20 pt-3 text-left">
+            @for (note of voiceNotes(); track note.url) {
+              <div class="rounded-lg bg-[#faf7f4]/90 p-2.5">
+                <div class="mb-1 flex items-center justify-between text-xs font-semibold text-[#6d5439]">
+                  <span>{{ note.sender }}</span>
+                  <span class="text-[#8b6a3e]">{{ note.duration }}</span>
+                </div>
+                <audio controls [src]="note.url" class="h-8 w-full"></audio>
+              </div>
+            }
           </div>
-          }
-        </div>
         }
       </div>
     </div>
   </section>
 
-  <!-- SECTION 5: COUNTDOWN, DRIFT PARKED CAR (car.png) & COUPLE BUBBLE -->
-  <section class="section-card" style="background-image: url('assets/bg-footer.webp')">
-    <div #sec5Content
-      class="car-reveal-layer flex h-full w-full flex-col items-center justify-between px-7 pt-14 pb-10 text-center"
-      [style.clip-path]="sec5Clip()">
+  <!-- SEGMENT 6: COUNTDOWN, NOTES & FOOTER (matches card segments/amjad and noor-06.png) -->
+  <section class="section-card">
+    <!-- Top Left & Right Corner Flowers -->
+    <img
+      src="assets/flowers-sec6-top.webp"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute top-0 left-0 z-1 w-full select-none"
+    />
+
+    <!-- Bottom-Left Floral Corner -->
+    <img
+      src="assets/flowers-sec6-corner.webp"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute bottom-0 left-0 z-1 w-[26%] select-none"
+    />
+
+    <div class="relative z-10 flex h-full w-full flex-col items-center justify-between px-7 pt-14 pb-8 text-center">
       <!-- Countdown -->
-      <div class="w-full space-y-5">
+      <div class="reveal-widget w-full space-y-4">
         <div>
-          <h2 class="font-arabic-sans text-xl font-bold text-[#7c5c33]" dir="rtl">
+          <h2 class="text-xl font-bold text-[#7c5c33]" dir="rtl">
             الوقت المتبقي للحفل
           </h2>
-          <p class="font-english-sans text-sm font-medium text-[#7c5c33]">
+          <p class="text-sm font-semibold text-[#7c5c33]">
             Time Remaining for the Wedding
           </p>
         </div>
 
         <div class="grid grid-cols-4 gap-2">
           <div>
-            <p class="font-arabic-sans text-xs font-bold text-[#7c5c33]" dir="rtl">يوم</p>
-            <p class="font-english-sans text-[11px] text-[#8b6a3e]">Day</p>
-            <p class="font-english-sans mt-1 text-3xl font-bold text-[#7c5c33]">{{ days() }}</p>
+            <p class="text-xs font-bold text-[#7c5c33]" dir="rtl">يوم</p>
+            <p class="text-[11px] font-medium text-[#8b6a3e]">Day</p>
+            <p class="mt-1 text-3xl font-extrabold text-[#7c5c33]">{{ days() }}</p>
           </div>
           <div>
-            <p class="font-arabic-sans text-xs font-bold text-[#7c5c33]" dir="rtl">ساعة</p>
-            <p class="font-english-sans text-[11px] text-[#8b6a3e]">Hour</p>
-            <p class="font-english-sans mt-1 text-3xl font-bold text-[#7c5c33]">{{ hours() }}</p>
+            <p class="text-xs font-bold text-[#7c5c33]" dir="rtl">ساعة</p>
+            <p class="text-[11px] font-medium text-[#8b6a3e]">Hour</p>
+            <p class="mt-1 text-3xl font-extrabold text-[#7c5c33]">{{ hours() }}</p>
           </div>
           <div>
-            <p class="font-arabic-sans text-xs font-bold text-[#7c5c33]" dir="rtl">دقيقة</p>
-            <p class="font-english-sans text-[11px] text-[#8b6a3e]">Min</p>
-            <p class="font-english-sans mt-1 text-3xl font-bold text-[#7c5c33]">{{ minutes() }}</p>
+            <p class="text-xs font-bold text-[#7c5c33]" dir="rtl">دقيقة</p>
+            <p class="text-[11px] font-medium text-[#8b6a3e]">Min</p>
+            <p class="mt-1 text-3xl font-extrabold text-[#7c5c33]">{{ minutes() }}</p>
           </div>
           <div>
-            <p class="font-arabic-sans text-xs font-bold text-[#7c5c33]" dir="rtl">ثانية</p>
-            <p class="font-english-sans text-[11px] text-[#8b6a3e]">Sec</p>
-            <p class="font-english-sans mt-1 text-3xl font-bold text-[#7c5c33]">{{ seconds() }}</p>
+            <p class="text-xs font-bold text-[#7c5c33]" dir="rtl">ثانية</p>
+            <p class="text-[11px] font-medium text-[#8b6a3e]">Sec</p>
+            <p class="mt-1 text-3xl font-extrabold text-[#7c5c33]">{{ seconds() }}</p>
           </div>
         </div>
       </div>
 
       <!-- Floral Divider -->
-      <img src="assets/floral-divider.webp" alt="Floral Divider" class="w-60 select-none opacity-95" />
+      <img
+        src="assets/floral-divider.webp"
+        alt="Floral Divider"
+        class="reveal-widget reveal-delay-1 w-56 max-w-[75%] select-none"
+      />
 
-      <!-- No children note -->
-      <div class="-mt-4">
-        <p class="font-arabic-sans text-sm font-bold text-[#7c5c33]" dir="rtl">
-          يرجى عدم اصطحاب الأطفال
-        </p>
-        <p class="font-english-sans text-xs font-medium text-[#7c5c33]">
-          No children allowed
-        </p>
+      <!-- Notes & Blessing -->
+      <div class="reveal-widget reveal-delay-2 space-y-3">
+        <div>
+          <p class="text-sm font-bold text-[#7c5c33]" dir="rtl">
+            يرجى عدم اصطحاب الأطفال
+          </p>
+          <p class="text-xs font-semibold text-[#7c5c33]">
+            No children allowed
+          </p>
+        </div>
+
+        <div>
+          <p class="text-lg font-bold text-[#7c5c33]" dir="rtl">
+            وبحضوركم يتم لنا الفرح والسرور
+          </p>
+          <p class="text-[11px] font-medium text-[#8b6a3e]">
+            Your Presence brings us joy and happiness
+          </p>
+        </div>
       </div>
 
       <!-- Bottom-Right Monogram Signature -->
-      <div class="mt-2 flex w-full justify-end pr-2">
-        <div class="flex flex-col items-center">
-          <img src="assets/logo.webp" alt="Monogram" class="w-14 select-none" />
-          <p class="font-arabic-serif gold-gradient-text mt-1 text-2xl font-bold" dir="rtl">
-            أمجد ونور
-          </p>
-          <p class="font-english-serif text-xs text-[#9b805c]">Amjad &amp; Noor</p>
-          <p class="font-english-sans text-[10px] text-[#9b805c]">14 January 2027</p>
-        </div>
+      <div class="reveal-widget reveal-delay-3 mt-2 flex w-full justify-end">
+        <img
+          src="assets/monogram-full.webp"
+          alt="Amjad & Noor — 14 January 2027"
+          class="w-[40%] max-w-[165px] select-none"
+        />
       </div>
     </div>
 
-    <!-- Couple Speech Bubble (pops up above couple's head after car parks & couple looks up) -->
-    <div class="couple-bubble pointer-events-none absolute bottom-[23%] left-3 z-30 max-w-[185px] px-3 py-2 text-center"
-      [class.opacity-100]="showBubble()" [class.translate-y-0]="showBubble()" [class.scale-100]="showBubble()"
-      [class.opacity-0]="!showBubble()" [class.translate-y-3]="!showBubble()" [class.scale-95]="!showBubble()">
-      <p class="font-arabic-serif text-sm leading-snug font-bold text-[#7c5c33]" dir="rtl">
-        وبحضوركم يتم لنا الفرح والسرور
-      </p>
-      <p class="font-english-sans mt-0.5 text-[9px] leading-tight font-medium text-[#8b6a3e]">
-        Your presence brings us joy and happiness
-      </p>
-    </div>
-
-    <!-- End Parked Car (car.png) — proportional size so it never overlaps texts on mobile -->
-    <img #parkedCar src="assets/car.webp" alt="Amjad & Noor Parked Vintage Car"
-      class="pointer-events-none absolute -bottom-[5%] left-[11%] z-20 w-[34%] -rotate-[23deg] select-none drop-shadow-lg transition-opacity duration-300"
-      [style.opacity]="parkedCarOpacity()" />
+    <!-- Bottom-Left Parked Vintage Car -->
+    <img
+      src="assets/car.webp"
+      alt="Amjad & Noor Vintage Car"
+      class="reveal-widget reveal-delay-3 pointer-events-none absolute -bottom-[5%] left-[11%] z-20 w-[34%] -rotate-[23deg] select-none drop-shadow-lg"
+    />
   </section>
+
+  <!-- ATTENDEE NAMES POPUP MODAL (for personalized invite links) -->
+  @if (showNamesModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs">
+      <div class="w-full max-w-sm rounded-2xl border border-[#8b6a3e]/35 bg-[#faf7f4] p-5 shadow-2xl">
+        <div class="mb-3 text-center">
+          <h3 class="text-lg font-bold text-[#6d5439]" dir="rtl">أسماء الحضور</h3>
+          <p class="text-xs text-[#8b6a3e]">
+            Please enter the name for each of your {{ attendeeNames.length }} guest(s)
+          </p>
+        </div>
+
+        <div class="max-h-60 space-y-2.5 overflow-y-auto pr-1">
+          @for (n of attendeeNames; track trackByIndex($index); let i = $index) {
+            <div>
+              <label class="mb-0.5 block text-[11px] font-semibold text-[#6d5439]">
+                Guest {{ i + 1 }} {{ i === 0 ? '(Primary Guest)' : '' }}
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="attendeeNames[i]"
+                [placeholder]="i === 0 ? 'Primary guest name' : 'Enter guest ' + (i + 1) + ' full name'"
+                class="w-full rounded-lg border border-[#8b6a3e]/35 bg-white px-3 py-2 text-xs text-[#6d5439] outline-none focus:border-[#7c5c33]"
+              />
+            </div>
+          }
+        </div>
+
+        <div class="mt-3">
+          <input
+            type="text"
+            [(ngModel)]="rsvpNote"
+            placeholder="Optional note / ملاحظة"
+            class="w-full rounded-lg border border-[#8b6a3e]/25 bg-white px-3 py-1.5 text-xs text-[#6d5439] outline-none focus:border-[#7c5c33]"
+          />
+        </div>
+
+        @if (rsvpError()) {
+          <p class="mt-2 text-center text-[11px] text-[#9b3b3b]">{{ rsvpError() }}</p>
+        }
+
+        <div class="mt-4 flex gap-2">
+          <button
+            type="button"
+            (click)="closeNamesPopup()"
+            class="flex-1 cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white py-2 text-xs font-semibold text-[#6d5439]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="submitTokenRsvp()"
+            [disabled]="rsvpSubmitting()"
+            class="flex-1 cursor-pointer rounded-full bg-[#7c5c33] py-2 text-xs font-semibold text-white hover:bg-[#6d5439] disabled:opacity-60"
+          >
+            {{ rsvpSubmitting() ? 'Submitting...' : 'Submit Request' }}
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </main>

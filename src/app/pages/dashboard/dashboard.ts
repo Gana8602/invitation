@@ -3,13 +3,17 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
-  RsvpRecord,
+  ActivityLogRecord,
+  GuardRecord,
+  InvitationRecord,
+  QrPassRecord,
   SupabaseService,
   VoiceNoteRecord,
   WishRecord,
 } from '../../services/supabase.service';
 
-type DashboardTab = 'overview' | 'guests' | 'wishes' | 'voice';
+type DashboardTab = 'overview' | 'invitations' | 'guards' | 'logs' | 'wishes' | 'voice';
+type InviteFilter = 'all' | 'created' | 'sent' | 'not_opened' | 'opened' | 'requested' | 'confirmed';
 
 @Component({
   selector: 'app-dashboard',
@@ -23,39 +27,53 @@ export class DashboardComponent {
   protected readonly activeTab = signal<DashboardTab>('overview');
   protected readonly loading = signal(true);
   protected readonly errorMsg = signal('');
+  protected readonly noticeMsg = signal('');
 
-  protected readonly rsvps = signal<RsvpRecord[]>([]);
+  protected readonly invitations = signal<InvitationRecord[]>([]);
+  protected readonly qrPasses = signal<QrPassRecord[]>([]);
+  protected readonly guards = signal<GuardRecord[]>([]);
+  protected readonly logs = signal<ActivityLogRecord[]>([]);
   protected readonly wishes = signal<WishRecord[]>([]);
   protected readonly voiceNotes = signal<VoiceNoteRecord[]>([]);
 
+  // Invitation creation form
+  protected newInvName = '';
+  protected newInvPhone = '';
+  protected newInvMax = 2;
+  protected readonly creatingInv = signal(false);
+
   // Filters
-  protected readonly guestSearch = signal('');
-  protected readonly guestStatusFilter = signal<'all' | 'confirmed' | 'declined'>('all');
+  protected readonly invSearch = signal('');
+  protected readonly invFilter = signal<InviteFilter>('all');
+  protected readonly logSearch = signal('');
+  protected readonly logActionFilter = signal('all');
   protected readonly wishFilter = signal<'all' | 'approved' | 'hidden' | 'favorite'>('all');
   protected readonly wishSearch = signal('');
 
-  // Add Guest modal/inline form
-  protected showAddGuest = signal(false);
-  protected newGuestName = '';
-  protected newGuestPhone = '';
-  protected newGuestCount = 2;
-  protected newGuestStatus: 'confirmed' | 'declined' = 'confirmed';
-  protected newGuestNote = '';
+  // Guard creation form
+  protected newGuardName = '';
+  protected newGuardPin = '';
+  protected readonly creatingGuard = signal(false);
 
   // KPIs
-  protected readonly confirmedHeadcount = computed(() =>
-    this.rsvps()
-      .filter((r) => r.status === 'confirmed')
-      .reduce((sum, r) => sum + (r.guest_count || 0), 0)
+  protected readonly sentCount = computed(
+    () => this.invitations().filter((i) => i.sent_at !== null || i.status !== 'created').length
   );
-  protected readonly confirmedResponses = computed(
-    () => this.rsvps().filter((r) => r.status === 'confirmed').length
+  protected readonly openedCount = computed(
+    () => this.invitations().filter((i) => i.opened_at !== null).length
   );
-  protected readonly declinedResponses = computed(
-    () => this.rsvps().filter((r) => r.status === 'declined').length
+  protected readonly notOpenedCount = computed(
+    () => this.invitations().filter((i) => i.status === 'sent' && !i.opened_at).length
   );
-  protected readonly approvedWishesCount = computed(
-    () => this.wishes().filter((w) => w.is_approved).length
+  protected readonly requestedCount = computed(
+    () => this.invitations().filter((i) => i.status === 'requested').length
+  );
+  protected readonly confirmedCount = computed(
+    () => this.invitations().filter((i) => i.status === 'confirmed').length
+  );
+  protected readonly totalPassesCount = computed(() => this.qrPasses().length);
+  protected readonly checkedInCount = computed(
+    () => this.qrPasses().filter((p) => p.is_used).length
   );
   protected readonly totalVoiceDuration = computed(() => {
     const secs = this.voiceNotes().reduce((sum, n) => sum + (n.duration_seconds || 0), 0);
@@ -63,16 +81,36 @@ export class DashboardComponent {
   });
 
   // Filtered lists
-  protected readonly filteredRsvps = computed(() => {
-    const q = this.guestSearch().trim().toLowerCase();
-    const status = this.guestStatusFilter();
-    return this.rsvps().filter((r) => {
-      if (status !== 'all' && r.status !== status) return false;
+  protected readonly filteredInvitations = computed(() => {
+    const q = this.invSearch().trim().toLowerCase();
+    const f = this.invFilter();
+    return this.invitations().filter((i) => {
+      if (f === 'created' && i.status !== 'created') return false;
+      if (f === 'sent' && !i.sent_at && i.status === 'created') return false;
+      if (f === 'not_opened' && !(i.status === 'sent' && !i.opened_at)) return false;
+      if (f === 'opened' && !i.opened_at) return false;
+      if (f === 'requested' && i.status !== 'requested') return false;
+      if (f === 'confirmed' && i.status !== 'confirmed') return false;
       if (!q) return true;
       return (
-        r.guest_name.toLowerCase().includes(q) ||
-        (r.phone ?? '').toLowerCase().includes(q) ||
-        (r.note ?? '').toLowerCase().includes(q)
+        i.primary_guest_name.toLowerCase().includes(q) ||
+        i.phone.toLowerCase().includes(q) ||
+        (i.attendee_names ?? []).some((n) => n.toLowerCase().includes(q))
+      );
+    });
+  });
+
+  protected readonly filteredLogs = computed(() => {
+    const q = this.logSearch().trim().toLowerCase();
+    const a = this.logActionFilter();
+    return this.logs().filter((l) => {
+      if (a !== 'all' && l.action !== a) return false;
+      if (!q) return true;
+      return (
+        l.action.toLowerCase().includes(q) ||
+        l.actor.toLowerCase().includes(q) ||
+        (l.target_name ?? '').toLowerCase().includes(q) ||
+        (l.details ?? '').toLowerCase().includes(q)
       );
     });
   });
@@ -100,18 +138,30 @@ export class DashboardComponent {
     this.loading.set(true);
     this.errorMsg.set('');
 
-    const [rsvpRes, wishRes, voiceRes] = await Promise.all([
-      this.supabase.getAllRsvps(),
+    const [invRes, passRes, guardRes, logRes, wishRes, voiceRes] = await Promise.all([
+      this.supabase.getAllInvitations(),
+      this.supabase.getAllQrPasses(),
+      this.supabase.getAllGuards(),
+      this.supabase.getActivityLogs(),
       this.supabase.getAllWishes(),
       this.supabase.getAllVoiceNotes(),
     ]);
 
-    const firstErr = rsvpRes.error || wishRes.error || voiceRes.error;
+    const firstErr =
+      invRes.error ||
+      passRes.error ||
+      guardRes.error ||
+      logRes.error ||
+      wishRes.error ||
+      voiceRes.error;
     if (firstErr) {
       this.errorMsg.set(firstErr);
     }
 
-    this.rsvps.set(rsvpRes.data);
+    this.invitations.set(invRes.data);
+    this.qrPasses.set(passRes.data);
+    this.guards.set(guardRes.data);
+    this.logs.set(logRes.data);
     this.wishes.set(wishRes.data);
     this.voiceNotes.set(voiceRes.data);
     this.loading.set(false);
@@ -122,65 +172,122 @@ export class DashboardComponent {
     this.router.navigateByUrl('/login');
   }
 
-  // --- Guests ---
-  protected async addGuest(): Promise<void> {
-    const name = this.newGuestName.trim();
-    if (!name) return;
+  protected baseUrl(): string {
+    return typeof window !== 'undefined' ? window.location.origin : '';
+  }
 
-    const { error } = await this.supabase.submitRsvp({
-      guest_name: name,
-      phone: this.newGuestPhone,
-      guest_count: Number(this.newGuestCount),
-      status: this.newGuestStatus,
-      note: this.newGuestNote,
+  protected guardScannerUrl(): string {
+    return `${this.baseUrl()}/guard`;
+  }
+
+  protected async copyGuardLink(): Promise<void> {
+    await navigator.clipboard?.writeText(this.guardScannerUrl());
+    this.showNotice('Guard scanner link copied to clipboard!');
+  }
+
+  // --- Invitations Workflow ---
+  protected async createInvitation(): Promise<void> {
+    this.errorMsg.set('');
+    const name = this.newInvName.trim();
+    const phone = this.newInvPhone.trim();
+    if (!name || !phone) {
+      this.errorMsg.set('Please enter guest name and WhatsApp phone number.');
+      return;
+    }
+
+    this.creatingInv.set(true);
+    const { error } = await this.supabase.createInvitation({
+      primary_guest_name: name,
+      phone,
+      max_guests: Number(this.newInvMax) || 1,
     });
+    this.creatingInv.set(false);
+
     if (error) {
       this.errorMsg.set(error);
       return;
     }
 
-    this.newGuestName = '';
-    this.newGuestPhone = '';
-    this.newGuestCount = 2;
-    this.newGuestStatus = 'confirmed';
-    this.newGuestNote = '';
-    this.showAddGuest.set(false);
+    this.newInvName = '';
+    this.newInvPhone = '';
+    this.newInvMax = 2;
+    this.showNotice(`Added ${name} to invitation list.`);
     await this.refreshAll();
   }
 
-  protected async toggleRsvpStatus(r: RsvpRecord): Promise<void> {
-    const nextStatus = r.status === 'confirmed' ? 'declined' : 'confirmed';
-    const nextCount = nextStatus === 'declined' ? 0 : Math.max(1, r.guest_count || 1);
-    const { error } = await this.supabase.updateRsvp(r.id, {
-      status: nextStatus,
-      guest_count: nextCount,
-    });
+  protected async sendInviteWhatsApp(inv: InvitationRecord): Promise<void> {
+    const cleanPhone = this.cleanPhone(inv.phone);
+    const link = `${this.baseUrl()}/?invite=${encodeURIComponent(inv.invite_token)}`;
+    const msg =
+      `السيدة منار ربيع الملاحي والسيدة نائلة شكري الملاحي تتشرفان بدعوتكم لحضور حفل زفاف أمجد ونور 💍\n\n` +
+      `Dear ${inv.primary_guest_name},\n` +
+      `You are cordially invited to the wedding of Amjad & Noor on Thursday, 14 January 2027 at Rixos Gulf Hotel Doha.\n` +
+      `Seats reserved for you: up to ${inv.max_guests} guest(s).\n\n` +
+      `Open your personal invitation & confirm attendance:\n${link}`;
+
+    this.openWhatsApp(cleanPhone, msg);
+    await this.supabase.markInvitationSent(inv);
+    await this.refreshAll();
+  }
+
+  protected async confirmAndSendQr(inv: InvitationRecord): Promise<void> {
+    this.errorMsg.set('');
+    const { passes, error } = await this.supabase.confirmInvitationAndGeneratePasses(inv);
+    if (error) {
+      this.errorMsg.set(error);
+      return;
+    }
+
+    const passLink = `${this.baseUrl()}/pass/${encodeURIComponent(inv.pass_token)}`;
+    const names = passes.map((p) => p.attendee_name).join(', ');
+    const cleanPhone = this.cleanPhone(inv.phone);
+
+    const msg =
+      `مرحباً ${inv.primary_guest_name} 🤍\n` +
+      `تم تأكيد حضوركم لحفل زفاف أمجد ونور (${passes.length} بطاقة دخول).\n` +
+      `الأسماء: ${names}\n\n` +
+      `Welcome ${inv.primary_guest_name}! Your attendance is confirmed for ${passes.length} guest(s): ${names}.\n\n` +
+      `Please open the link below to view and save each person's QR entry pass. Each QR code is valid for ONE person and ONE-TIME entry only — please show it to the security guard at Rixos Gulf Hotel Doha:\n` +
+      `${passLink}`;
+
+    this.openWhatsApp(cleanPhone, msg);
+    this.showNotice(`Confirmed ${inv.primary_guest_name} & generated ${passes.length} QR pass(es).`);
+    await this.refreshAll();
+  }
+
+  protected async resendPassWhatsApp(inv: InvitationRecord): Promise<void> {
+    const passLink = `${this.baseUrl()}/pass/${encodeURIComponent(inv.pass_token)}`;
+    const names = (inv.attendee_names ?? []).join(', ');
+    const cleanPhone = this.cleanPhone(inv.phone);
+    const msg =
+      `Reminder — Amjad & Noor Wedding Entry Passes\n` +
+      `Guests: ${names}\n` +
+      `Show each person's unique QR pass to security at Rixos Gulf Hotel Doha (valid once):\n${passLink}`;
+    this.openWhatsApp(cleanPhone, msg);
+    await this.supabase.logAction('qr_resent', inv.primary_guest_name, `Resent pass link via WhatsApp`);
+    await this.refreshAll();
+  }
+
+  protected async deleteInvitation(inv: InvitationRecord): Promise<void> {
+    const { error } = await this.supabase.deleteInvitation(inv);
     if (!error) {
-      this.rsvps.update((list) =>
-        list.map((item) =>
-          item.id === r.id ? { ...item, status: nextStatus, guest_count: nextCount } : item
-        )
-      );
+      await this.refreshAll();
     }
   }
 
-  protected async deleteRsvp(id: string): Promise<void> {
-    const { error } = await this.supabase.deleteRsvp(id);
-    if (!error) {
-      this.rsvps.update((list) => list.filter((r) => r.id !== id));
-    }
-  }
-
-  protected exportGuestsCsv(): void {
+  protected exportInvitationsCsv(): void {
     const rows = [
-      ['Name', 'Phone', 'Status', 'Guest Count', 'Note', 'Submitted At'],
-      ...this.rsvps().map((r) => [
-        r.guest_name,
-        r.phone ?? '',
-        r.status,
-        String(r.guest_count),
-        r.note ?? '',
-        r.created_at,
+      ['Primary Guest', 'Phone', 'Status', 'Max Guests', 'Requested Count', 'Attendee Names', 'Sent At', 'Opened At', 'Confirmed At'],
+      ...this.invitations().map((i) => [
+        i.primary_guest_name,
+        i.phone,
+        i.status,
+        String(i.max_guests),
+        String(i.requested_count ?? ''),
+        (i.attendee_names ?? []).join(' | '),
+        i.sent_at ?? '',
+        i.opened_at ?? '',
+        i.confirmed_at ?? '',
       ]),
     ];
     const csv = rows
@@ -190,9 +297,43 @@ export class DashboardComponent {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'amjad-noor-guests.csv';
+    a.download = 'amjad-noor-invitations.csv';
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  // --- Guards ---
+  protected async createGuard(): Promise<void> {
+    this.errorMsg.set('');
+    const name = this.newGuardName.trim();
+    const pin = this.newGuardPin.trim();
+    if (!name || pin.length < 4) {
+      this.errorMsg.set('Enter a guard name and a PIN with at least 4 digits.');
+      return;
+    }
+
+    this.creatingGuard.set(true);
+    const { error } = await this.supabase.createGuard(name, pin);
+    this.creatingGuard.set(false);
+    if (error) {
+      this.errorMsg.set(error);
+      return;
+    }
+
+    this.newGuardName = '';
+    this.newGuardPin = '';
+    this.showNotice(`Created guard "${name}". Share ${this.guardScannerUrl()} with them.`);
+    await this.refreshAll();
+  }
+
+  protected async toggleGuard(g: GuardRecord): Promise<void> {
+    const { error } = await this.supabase.toggleGuardActive(g);
+    if (!error) await this.refreshAll();
+  }
+
+  protected async deleteGuard(g: GuardRecord): Promise<void> {
+    const { error } = await this.supabase.deleteGuard(g);
+    if (!error) await this.refreshAll();
   }
 
   // --- Wishes ---
@@ -241,9 +382,44 @@ export class DashboardComponent {
     }
   }
 
+  protected passesFor(invitationId: string): QrPassRecord[] {
+    return this.qrPasses().filter((p) => p.invitation_id === invitationId);
+  }
+
   protected formatDuration(secs: number): string {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  private openWhatsApp(cleanPhone: string, msg: string): void {
+    const encoded = encodeURIComponent(msg);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile) {
+      // Directly launch native WhatsApp app on iOS/Android (avoids popup blockers & extra tabs)
+      window.location.href = `https://wa.me/${cleanPhone}?text=${encoded}`;
+      return;
+    }
+
+    const url = `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encoded}`;
+
+    // If the companion Chrome extension is installed, reuse any already-open web.whatsapp.com tab
+    if (document.documentElement.dataset['waTabReuser'] === '1') {
+      window.postMessage({ type: 'OPEN_WHATSAPP_TAB', url }, window.location.origin);
+      return;
+    }
+
+    // Fallback when extension is not installed
+    const win = window.open(url, 'whatsapp_tab');
+    win?.focus();
+  }
+
+  private cleanPhone(phone: string): string {
+    return phone.replace(/[^0-9]/g, '');
+  }
+
+  private showNotice(msg: string): void {
+    this.noticeMsg.set(msg);
+    setTimeout(() => this.noticeMsg.set(''), 4000);
   }
 }

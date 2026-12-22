@@ -5,11 +5,11 @@
       <div class="flex items-center gap-3">
         <img src="assets/logo.webp" alt="Monogram" class="w-9 select-none" />
         <div>
-          <h1 class="font-english-serif gold-gradient-text text-xl leading-none font-bold">
+          <h1 class="gold-gradient-text text-xl leading-none font-bold">
             Amjad &amp; Noor
           </h1>
-          <p class="font-english-sans text-[10px] tracking-[0.14em] text-[#8b6a3e] uppercase">
-            Wedding Dashboard
+          <p class="text-[10px] tracking-[0.14em] text-[#8b6a3e] uppercase">
+            Wedding Admin Dashboard
           </p>
         </div>
       </div>
@@ -22,6 +22,13 @@
         >
           Refresh
         </button>
+        <a
+          routerLink="/guard"
+          target="_blank"
+          class="rounded-full border border-[#8b6a3e]/35 bg-white px-3 py-1.5 text-xs font-medium text-[#6d5439] transition hover:bg-[#efe5db]"
+        >
+          Guard Scanner
+        </a>
         <a
           routerLink="/"
           class="rounded-full border border-[#8b6a3e]/35 bg-white px-3 py-1.5 text-xs font-medium text-[#6d5439] transition hover:bg-[#efe5db]"
@@ -42,7 +49,9 @@
     <nav class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
       @for (tab of [
         { id: 'overview', label: 'Overview' },
-        { id: 'guests', label: 'Guests & RSVP (' + rsvps().length + ')' },
+        { id: 'invitations', label: 'Invitations (' + invitations().length + ')' },
+        { id: 'guards', label: 'Guards (' + guards().length + ')' },
+        { id: 'logs', label: 'Activity Logs (' + logs().length + ')' },
         { id: 'wishes', label: 'Wishes (' + wishes().length + ')' },
         { id: 'voice', label: 'Audio Wishes (' + voiceNotes().length + ')' }
       ]; track tab.id) {
@@ -67,117 +76,165 @@
         {{ errorMsg() }}
       </div>
     }
+    @if (noticeMsg()) {
+      <div class="mb-4 rounded-xl border border-[#5c7c48]/30 bg-[#5c7c48]/10 px-4 py-2.5 text-xs font-medium text-[#4a6638]">
+        {{ noticeMsg() }}
+      </div>
+    }
 
     @if (loading()) {
       <div class="py-16 text-center text-sm text-[#8b6a3e]">Loading dashboard data...</div>
     } @else {
-      <!-- KPI Summary Cards (shown on Overview) -->
+      <!-- OVERVIEW TAB -->
       @if (activeTab() === 'overview') {
         <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
-              Confirmed Headcount
+              Invitations Sent
             </p>
-            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
-              {{ confirmedHeadcount() }}
-            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ sentCount() }}</p>
             <p class="mt-0.5 text-[11px] text-[#9b805c]">
-              {{ confirmedResponses() }} attending · {{ declinedResponses() }} declined
+              {{ invitations().length }} total in list
             </p>
           </div>
 
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
-              Total RSVPs
+              Opened / Not Opened
             </p>
-            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
-              {{ rsvps().length }}
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">
+              {{ openedCount() }} <span class="text-lg font-medium text-[#9b805c]">/ {{ notOpenedCount() }}</span>
             </p>
-            <p class="mt-0.5 text-[11px] text-[#9b805c]">Saved in Supabase</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Link tracking</p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Pending Requests
+            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#b07a2c]">{{ requestedCount() }}</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Awaiting confirmation</p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Confirmed &amp; QRs
+            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#4a6638]">{{ confirmedCount() }}</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">
+              {{ totalPassesCount() }} QR passes · {{ checkedInCount() }} checked in
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Checked In at Gate
+            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ checkedInCount() }}</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Of {{ totalPassesCount() }} total passes</p>
           </div>
 
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
               Written Wishes
             </p>
-            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
-              {{ wishes().length }}
-            </p>
-            <p class="mt-0.5 text-[11px] text-[#9b805c]">
-              {{ approvedWishesCount() }} approved public
-            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ wishes().length }}</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Private to host</p>
           </div>
 
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
             <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
               Audio Wishes
             </p>
-            <p class="font-english-serif mt-1 text-4xl font-bold text-[#6d5439]">
-              {{ voiceNotes().length }}
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ voiceNotes().length }}</p>
+            <p class="mt-0.5 text-[11px] text-[#9b805c]">Total {{ totalVoiceDuration() }}</p>
+          </div>
+
+          <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-4 shadow-xs">
+            <p class="text-[11px] font-semibold tracking-wide text-[#8b6a3e] uppercase">
+              Security Guards
             </p>
-            <p class="mt-0.5 text-[11px] text-[#9b805c]">
-              Total duration {{ totalVoiceDuration() }}
-            </p>
+            <p class="mt-1 text-3xl font-extrabold text-[#6d5439]">{{ guards().length }}</p>
+            <button
+              type="button"
+              (click)="copyGuardLink()"
+              class="mt-0.5 cursor-pointer text-[11px] font-semibold text-[#7c5c33] underline"
+            >
+              Copy /guard link
+            </button>
           </div>
         </section>
 
-        <!-- Recent Activity -->
         <div class="grid gap-4 lg:grid-cols-2">
+          <!-- Pending Confirmations -->
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="font-english-serif text-xl font-bold text-[#6d5439]">Recent RSVPs</h2>
+              <h2 class="text-base font-bold text-[#6d5439]">Pending Confirmations</h2>
               <button
                 type="button"
-                (click)="activeTab.set('guests')"
+                (click)="activeTab.set('invitations'); invFilter.set('requested')"
                 class="cursor-pointer text-xs font-medium text-[#8b6a3e] hover:underline"
               >
-                View all →
+                Manage →
               </button>
             </div>
-            @if (rsvps().length === 0) {
-              <p class="text-xs text-[#9b805c]">No RSVPs yet.</p>
+            @if (requestedCount() === 0) {
+              <p class="text-xs text-[#9b805c]">No pending guest requests right now.</p>
             } @else {
               <div class="space-y-2">
-                @for (r of rsvps().slice(0, 5); track r.id) {
-                  <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
-                    <div>
-                      <p class="font-semibold text-[#6d5439]" dir="auto">{{ r.guest_name }}</p>
-                      <p class="text-[10px] text-[#9b805c]">{{ r.created_at | date:'short' }}</p>
+                @for (inv of invitations(); track inv.id) {
+                  @if (inv.status === 'requested') {
+                    <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
+                      <div>
+                        <p class="font-semibold text-[#6d5439]" dir="auto">
+                          {{ inv.primary_guest_name }} ({{ inv.requested_count }} guest(s))
+                        </p>
+                        <p class="text-[10px] text-[#8b6a3e]" dir="auto">
+                          {{ inv.attendee_names.join(', ') }}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        (click)="confirmAndSendQr(inv)"
+                        class="cursor-pointer rounded-full bg-[#4a6638] px-3 py-1 text-[10px] font-bold text-white hover:bg-[#3d542e]"
+                      >
+                        Confirm &amp; Send QR
+                      </button>
                     </div>
-                    <span
-                      class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
-                      [class.bg-[#5c7c48]/15]="r.status === 'confirmed'"
-                      [class.text-[#4a6638]]="r.status === 'confirmed'"
-                      [class.bg-[#9b3b3b]/15]="r.status === 'declined'"
-                      [class.text-[#9b3b3b]]="r.status === 'declined'"
-                    >
-                      {{ r.status === 'confirmed' ? r.guest_count + ' guests' : 'Declined' }}
-                    </span>
-                  </div>
+                  }
                 }
               </div>
             }
           </div>
 
+          <!-- Recent Activity Logs -->
           <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="font-english-serif text-xl font-bold text-[#6d5439]">Latest Wishes</h2>
+              <h2 class="text-base font-bold text-[#6d5439]">Recent Activity Logs</h2>
               <button
                 type="button"
-                (click)="activeTab.set('wishes')"
+                (click)="activeTab.set('logs')"
                 class="cursor-pointer text-xs font-medium text-[#8b6a3e] hover:underline"
               >
                 View all →
               </button>
             </div>
-            @if (wishes().length === 0) {
-              <p class="text-xs text-[#9b805c]">No wishes yet.</p>
+            @if (logs().length === 0) {
+              <p class="text-xs text-[#9b805c]">No activity logged yet.</p>
             } @else {
-              <div class="space-y-2">
-                @for (w of wishes().slice(0, 5); track w.id) {
-                  <div class="rounded-lg bg-white px-3 py-2 text-xs" dir="auto">
-                    <p class="font-semibold text-[#6d5439]">{{ w.guest_name }}</p>
-                    <p class="mt-0.5 line-clamp-2 text-[#8b6a3e]">{{ w.message }}</p>
+              <div class="space-y-1.5">
+                @for (l of logs().slice(0, 6); track l.id) {
+                  <div class="flex items-start justify-between gap-2 rounded-lg bg-white px-3 py-2 text-[11px]">
+                    <div>
+                      <span class="font-semibold text-[#6d5439]">{{ l.action }}</span>
+                      @if (l.target_name) {
+                        <span class="text-[#7c5c33]"> · {{ l.target_name }}</span>
+                      }
+                      <p class="text-[10px] text-[#9b805c]">{{ l.details }}</p>
+                    </div>
+                    <span class="shrink-0 text-[10px] text-[#9b805c]">
+                      {{ l.created_at | date:'shortTime' }}
+                    </span>
                   </div>
                 }
               </div>
@@ -186,146 +243,447 @@
         </div>
       }
 
-      <!-- GUESTS & RSVP TAB -->
-      @if (activeTab() === 'guests') {
+      <!-- INVITATIONS TAB -->
+      @if (activeTab() === 'invitations') {
+        <!-- Add Guest Form -->
+        <div class="mb-4 rounded-2xl border border-[#8b6a3e]/25 bg-[#faf7f4] p-4">
+          <h2 class="mb-2.5 text-sm font-bold text-[#6d5439]">Add Guest to Invitation List</h2>
+          <div class="grid gap-2.5 sm:grid-cols-[1.5fr_1.2fr_0.7fr_auto]">
+            <input
+              type="text"
+              [(ngModel)]="newInvName"
+              placeholder="Primary Guest Name *"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <input
+              type="tel"
+              [(ngModel)]="newInvPhone"
+              placeholder="WhatsApp Phone (e.g. +97455551234) *"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <input
+              type="number"
+              min="1"
+              max="20"
+              [(ngModel)]="newInvMax"
+              placeholder="Max Invites"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <button
+              type="button"
+              (click)="createInvitation()"
+              [disabled]="creatingInv()"
+              class="cursor-pointer rounded-full bg-[#7c5c33] px-5 py-2 text-xs font-bold text-white hover:bg-[#6d5439] disabled:opacity-60"
+            >
+              {{ creatingInv() ? 'Adding...' : '+ Add Guest' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & Table -->
         <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-1 flex-wrap items-center gap-2">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <input
                 type="text"
-                [ngModel]="guestSearch()"
-                (ngModelChange)="guestSearch.set($event)"
-                placeholder="Search name, phone, or note..."
-                class="w-full max-w-xs rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#7c5c33]"
+                [ngModel]="invSearch()"
+                (ngModelChange)="invSearch.set($event)"
+                placeholder="Search guest or attendee name..."
+                class="w-60 rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#7c5c33]"
               />
               <select
-                [ngModel]="guestStatusFilter()"
-                (ngModelChange)="guestStatusFilter.set($event)"
+                [ngModel]="invFilter()"
+                (ngModelChange)="invFilter.set($event)"
                 class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none"
               >
                 <option value="all">All Status</option>
+                <option value="created">Not Sent</option>
+                <option value="sent">Sent</option>
+                <option value="not_opened">Sent · Not Opened</option>
+                <option value="opened">Opened</option>
+                <option value="requested">Requested (Pending)</option>
                 <option value="confirmed">Confirmed</option>
-                <option value="declined">Declined</option>
               </select>
             </div>
-
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                (click)="showAddGuest.set(!showAddGuest())"
-                class="cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6d5439] hover:bg-[#efe5db]"
-              >
-                + Add Guest
-              </button>
-              <button
-                type="button"
-                (click)="exportGuestsCsv()"
-                class="cursor-pointer rounded-full bg-[#7c5c33] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#6d5439]"
-              >
-                Export CSV
-              </button>
-            </div>
+            <button
+              type="button"
+              (click)="exportInvitationsCsv()"
+              class="cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6d5439] hover:bg-[#efe5db]"
+            >
+              Export CSV
+            </button>
           </div>
 
-          @if (showAddGuest()) {
-            <div class="mb-4 grid gap-2 rounded-xl border border-[#8b6a3e]/25 bg-white p-3 sm:grid-cols-5">
-              <input
-                type="text"
-                [(ngModel)]="newGuestName"
-                placeholder="Guest name *"
-                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                [(ngModel)]="newGuestPhone"
-                placeholder="Phone"
-                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
-              />
-              <select
-                [(ngModel)]="newGuestStatus"
-                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
-              >
-                <option value="confirmed">Confirmed</option>
-                <option value="declined">Declined</option>
-              </select>
-              <input
-                type="number"
-                min="0"
-                max="20"
-                [(ngModel)]="newGuestCount"
-                placeholder="Count"
-                class="rounded-md border border-[#8b6a3e]/30 px-2.5 py-1.5 text-xs"
-              />
-              <button
-                type="button"
-                (click)="addGuest()"
-                class="cursor-pointer rounded-md bg-[#7c5c33] px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                Save Guest
-              </button>
-            </div>
-          }
-
-          <div class="overflow-x-auto">
+          <div class="hidden overflow-x-auto md:block">
             <table class="w-full text-left text-xs">
               <thead class="border-b border-[#8b6a3e]/20 text-[11px] text-[#8b6a3e] uppercase">
                 <tr>
-                  <th class="py-2 pr-3">Guest Name</th>
-                  <th class="py-2 pr-3">Phone</th>
+                  <th class="py-2 pr-3">Guest</th>
+                  <th class="py-2 pr-3">Max</th>
                   <th class="py-2 pr-3">Status</th>
-                  <th class="py-2 pr-3">Guests</th>
-                  <th class="py-2 pr-3">Note</th>
-                  <th class="py-2 pr-3">Submitted</th>
+                  <th class="py-2 pr-3">Attendees / QRs</th>
                   <th class="py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                @for (r of filteredRsvps(); track r.id) {
-                  <tr class="border-b border-[#8b6a3e]/10">
-                    <td class="py-2.5 pr-3 font-semibold text-[#6d5439]" dir="auto">{{ r.guest_name }}</td>
-                    <td class="py-2.5 pr-3 text-[#8b6a3e]">{{ r.phone || '—' }}</td>
-                    <td class="py-2.5 pr-3">
+                @for (inv of filteredInvitations(); track inv.id) {
+                  <tr class="border-b border-[#8b6a3e]/10 align-top">
+                    <td class="py-3 pr-3">
+                      <p class="font-bold text-[#6d5439]" dir="auto">{{ inv.primary_guest_name }}</p>
+                      <p class="text-[11px] text-[#8b6a3e]">{{ inv.phone }}</p>
+                    </td>
+                    <td class="py-3 pr-3 font-semibold">{{ inv.max_guests }}</td>
+                    <td class="py-3 pr-3">
                       <span
-                        class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
-                        [class.bg-[#5c7c48]/15]="r.status === 'confirmed'"
-                        [class.text-[#4a6638]]="r.status === 'confirmed'"
-                        [class.bg-[#9b3b3b]/15]="r.status === 'declined'"
-                        [class.text-[#9b3b3b]]="r.status === 'declined'"
+                        class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                        [class.bg-[#8b6a3e]/15]="inv.status === 'created'"
+                        [class.text-[#7c5c33]]="inv.status === 'created'"
+                        [class.bg-sky-100]="inv.status === 'sent' || inv.status === 'opened'"
+                        [class.text-sky-800]="inv.status === 'sent' || inv.status === 'opened'"
+                        [class.bg-amber-100]="inv.status === 'requested'"
+                        [class.text-amber-800]="inv.status === 'requested'"
+                        [class.bg-emerald-100]="inv.status === 'confirmed'"
+                        [class.text-emerald-800]="inv.status === 'confirmed'"
                       >
-                        {{ r.status }}
+                        {{ inv.status }}
                       </span>
+                      @if (inv.opened_at) {
+                        <p class="mt-0.5 text-[9px] text-[#9b805c]">
+                          Opened {{ inv.opened_at | date:'short' }}
+                        </p>
+                      }
                     </td>
-                    <td class="py-2.5 pr-3 font-semibold">{{ r.guest_count }}</td>
-                    <td class="max-w-[180px] truncate py-2.5 pr-3 text-[#8b6a3e]" dir="auto">
-                      {{ r.note || '—' }}
+                    <td class="py-3 pr-3">
+                      @if (inv.attendee_names.length > 0) {
+                        <p class="text-[11px] text-[#6d5439]" dir="auto">
+                          {{ inv.attendee_names.join(', ') }}
+                        </p>
+                        @if (inv.status === 'confirmed') {
+                          <p class="mt-0.5 text-[10px] text-[#4a6638]">
+                            {{ passesFor(inv.id).length }} QR pass(es)
+                          </p>
+                        }
+                      } @else {
+                        <span class="text-[#9b805c]">—</span>
+                      }
                     </td>
-                    <td class="py-2.5 pr-3 text-[#9b805c]">{{ r.created_at | date:'short' }}</td>
-                    <td class="py-2.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        (click)="toggleRsvpStatus(r)"
-                        class="mr-2 cursor-pointer text-[11px] font-medium text-[#7c5c33] hover:underline"
-                      >
-                        {{ r.status === 'confirmed' ? 'Mark Declined' : 'Mark Confirmed' }}
-                      </button>
-                      <button
-                        type="button"
-                        (click)="deleteRsvp(r.id)"
-                        class="cursor-pointer text-[11px] font-medium text-[#9b3b3b] hover:underline"
-                      >
-                        Delete
-                      </button>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <div class="flex flex-wrap justify-end gap-1.5">
+                        @if (inv.status === 'created' || inv.status === 'sent' || inv.status === 'opened') {
+                          <button
+                            type="button"
+                            (click)="sendInviteWhatsApp(inv)"
+                            class="cursor-pointer rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            {{ inv.sent_at ? 'Resend WhatsApp' : 'Send Invitation' }}
+                          </button>
+                        }
+                        @if (inv.status === 'requested') {
+                          <button
+                            type="button"
+                            (click)="confirmAndSendQr(inv)"
+                            class="cursor-pointer rounded-full bg-[#4a6638] px-3 py-1 text-[10px] font-bold text-white hover:bg-[#3d542e]"
+                          >
+                            Confirm &amp; Send QR
+                          </button>
+                        }
+                        @if (inv.status === 'confirmed') {
+                          <a
+                            [routerLink]="['/pass', inv.pass_token]"
+                            target="_blank"
+                            class="rounded-full border border-[#8b6a3e]/40 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#6d5439]"
+                          >
+                            View QRs
+                          </a>
+                          <button
+                            type="button"
+                            (click)="resendPassWhatsApp(inv)"
+                            class="cursor-pointer rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                          >
+                            Send QRs
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          (click)="deleteInvitation(inv)"
+                          class="cursor-pointer px-1.5 py-1 text-[10px] font-medium text-[#9b3b3b] hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="7" class="py-8 text-center text-[#9b805c]">
-                      No matching guest RSVPs found.
+                    <td colspan="5" class="py-8 text-center text-[#9b805c]">
+                      No invitations found. Add your first guest above.
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
+          </div>
+
+          <!-- Mobile Card View for Invitations -->
+          <div class="space-y-3 md:hidden">
+            @for (inv of filteredInvitations(); track inv.id) {
+              <div class="rounded-xl border border-[#8b6a3e]/20 bg-white p-3.5 text-xs shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-[#6d5439]" dir="auto">{{ inv.primary_guest_name }}</p>
+                    <p class="text-[11px] text-[#8b6a3e]">{{ inv.phone }} · Max {{ inv.max_guests }}</p>
+                  </div>
+                  <span
+                    class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                    [class.bg-[#8b6a3e]/15]="inv.status === 'created'"
+                    [class.text-[#7c5c33]]="inv.status === 'created'"
+                    [class.bg-sky-100]="inv.status === 'sent' || inv.status === 'opened'"
+                    [class.text-sky-800]="inv.status === 'sent' || inv.status === 'opened'"
+                    [class.bg-amber-100]="inv.status === 'requested'"
+                    [class.text-amber-800]="inv.status === 'requested'"
+                    [class.bg-emerald-100]="inv.status === 'confirmed'"
+                    [class.text-emerald-800]="inv.status === 'confirmed'"
+                  >
+                    {{ inv.status }}
+                  </span>
+                </div>
+
+                @if (inv.attendee_names.length > 0) {
+                  <p class="mt-2 rounded-lg bg-[#faf7f4] px-2.5 py-1.5 text-[11px] text-[#6d5439]" dir="auto">
+                    <strong>Guests ({{ inv.attendee_names.length }}):</strong> {{ inv.attendee_names.join(', ') }}
+                  </p>
+                }
+
+                <div class="mt-3 flex flex-wrap gap-2">
+                  @if (inv.status === 'created' || inv.status === 'sent' || inv.status === 'opened') {
+                    <button
+                      type="button"
+                      (click)="sendInviteWhatsApp(inv)"
+                      class="flex-1 cursor-pointer rounded-full bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white"
+                    >
+                      {{ inv.sent_at ? 'Resend WhatsApp' : 'Send Invitation' }}
+                    </button>
+                  }
+                  @if (inv.status === 'requested') {
+                    <button
+                      type="button"
+                      (click)="confirmAndSendQr(inv)"
+                      class="flex-1 cursor-pointer rounded-full bg-[#4a6638] px-3 py-2 text-[11px] font-bold text-white"
+                    >
+                      Confirm &amp; Send QR
+                    </button>
+                  }
+                  @if (inv.status === 'confirmed') {
+                    <a
+                      [routerLink]="['/pass', inv.pass_token]"
+                      target="_blank"
+                      class="flex-1 rounded-full border border-[#8b6a3e]/40 bg-white px-3 py-2 text-center text-[11px] font-semibold text-[#6d5439]"
+                    >
+                      View QRs
+                    </a>
+                    <button
+                      type="button"
+                      (click)="resendPassWhatsApp(inv)"
+                      class="flex-1 cursor-pointer rounded-full bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white"
+                    >
+                      Send QRs
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="deleteInvitation(inv)"
+                    class="cursor-pointer rounded-full border border-[#9b3b3b]/30 px-3 py-2 text-[11px] font-medium text-[#9b3b3b]"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="py-8 text-center text-xs text-[#9b805c]">
+                No invitations found. Add your first guest above.
+              </p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- GUARDS TAB -->
+      @if (activeTab() === 'guards') {
+        <div class="mb-4 rounded-2xl border border-[#8b6a3e]/25 bg-[#faf7f4] p-4">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[#6d5439]">Create Security Guard Account</h2>
+              <p class="text-[11px] text-[#8b6a3e]">
+                Guards sign in at <code class="rounded bg-white px-1.5 py-0.5">{{ guardScannerUrl() }}</code> with their name &amp; PIN.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="copyGuardLink()"
+              class="cursor-pointer rounded-full border border-[#8b6a3e]/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6d5439] hover:bg-[#efe5db]"
+            >
+              Copy /guard Link
+            </button>
+          </div>
+
+          <div class="grid gap-2.5 sm:grid-cols-[1.5fr_1fr_auto]">
+            <input
+              type="text"
+              [(ngModel)]="newGuardName"
+              placeholder="Guard Name (e.g. Gate 1 - Ahmed) *"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <input
+              type="password"
+              inputmode="numeric"
+              [(ngModel)]="newGuardPin"
+              placeholder="PIN (min 4 digits) *"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-2 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <button
+              type="button"
+              (click)="createGuard()"
+              [disabled]="creatingGuard()"
+              class="cursor-pointer rounded-full bg-[#7c5c33] px-5 py-2 text-xs font-bold text-white hover:bg-[#6d5439] disabled:opacity-60"
+            >
+              {{ creatingGuard() ? 'Creating...' : '+ Add Guard' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+          <div class="space-y-2">
+            @for (g of guards(); track g.id) {
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#8b6a3e]/15 bg-white px-4 py-3 text-xs">
+                <div>
+                  <p class="font-bold text-[#6d5439]">{{ g.name }}</p>
+                  <p class="text-[10px] text-[#9b805c]">
+                    Created {{ g.created_at | date:'short' }}
+                    @if (g.last_login_at) {
+                      · Last login {{ g.last_login_at | date:'short' }}
+                    }
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                    [class.bg-emerald-100]="g.is_active"
+                    [class.text-emerald-800]="g.is_active"
+                    [class.bg-stone-200]="!g.is_active"
+                    [class.text-stone-600]="!g.is_active"
+                  >
+                    {{ g.is_active ? 'Active' : 'Disabled' }}
+                  </span>
+                  <button
+                    type="button"
+                    (click)="toggleGuard(g)"
+                    class="cursor-pointer text-[11px] font-semibold text-[#7c5c33] hover:underline"
+                  >
+                    {{ g.is_active ? 'Disable' : 'Enable' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteGuard(g)"
+                    class="cursor-pointer text-[11px] font-semibold text-[#9b3b3b] hover:underline"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p class="py-8 text-center text-xs text-[#9b805c]">
+                No security guards created yet.
+              </p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ACTIVITY LOGS TAB -->
+      @if (activeTab() === 'logs') {
+        <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
+          <div class="mb-4 flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              [ngModel]="logSearch()"
+              (ngModelChange)="logSearch.set($event)"
+              placeholder="Search logs by actor, guest, or details..."
+              class="w-full max-w-xs rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#7c5c33]"
+            />
+            <select
+              [ngModel]="logActionFilter()"
+              (ngModelChange)="logActionFilter.set($event)"
+              class="rounded-lg border border-[#8b6a3e]/30 bg-white px-3 py-1.5 text-xs outline-none"
+            >
+              <option value="all">All Actions</option>
+              <option value="invitation_created">Invitation Created</option>
+              <option value="invitation_sent">Invitation Sent</option>
+              <option value="invitation_opened">Invitation Opened</option>
+              <option value="rsvp_requested">RSVP Requested</option>
+              <option value="invitation_confirmed">Invitation Confirmed</option>
+              <option value="qr_resent">QR Resent</option>
+              <option value="qr_scanned_valid">QR Scanned (Valid)</option>
+              <option value="qr_scanned_used">QR Scanned (Already Used)</option>
+              <option value="qr_scanned_invalid">QR Scanned (Invalid)</option>
+              <option value="entry_confirmed">Entry Confirmed</option>
+              <option value="guard_created">Guard Created</option>
+              <option value="guard_login">Guard Login</option>
+            </select>
+          </div>
+
+          <div class="hidden overflow-x-auto md:block">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-[#8b6a3e]/20 text-[11px] text-[#8b6a3e] uppercase">
+                <tr>
+                  <th class="py-2 pr-3">Time</th>
+                  <th class="py-2 pr-3">Action</th>
+                  <th class="py-2 pr-3">Actor</th>
+                  <th class="py-2 pr-3">Target</th>
+                  <th class="py-2">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of filteredLogs(); track l.id) {
+                  <tr class="border-b border-[#8b6a3e]/10">
+                    <td class="py-2 pr-3 whitespace-nowrap text-[11px] text-[#9b805c]">
+                      {{ l.created_at | date:'short' }}
+                    </td>
+                    <td class="py-2 pr-3 font-semibold text-[#6d5439]">{{ l.action }}</td>
+                    <td class="py-2 pr-3 text-[#7c5c33]">{{ l.actor }}</td>
+                    <td class="py-2 pr-3 text-[#6d5439]" dir="auto">{{ l.target_name || '—' }}</td>
+                    <td class="py-2 text-[#8b6a3e]" dir="auto">{{ l.details }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="py-8 text-center text-[#9b805c]">
+                      No activity logs found.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card View for Activity Logs -->
+          <div class="space-y-2 md:hidden">
+            @for (l of filteredLogs(); track l.id) {
+              <div class="rounded-xl border border-[#8b6a3e]/15 bg-white p-3 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="font-bold text-[#6d5439]">{{ l.action }}</p>
+                  <span class="shrink-0 text-[10px] text-[#9b805c]">{{ l.created_at | date:'short' }}</span>
+                </div>
+                <p class="mt-0.5 text-[11px] text-[#7c5c33]" dir="auto">
+                  {{ l.actor }}@if (l.target_name) { · {{ l.target_name }} }
+                </p>
+                @if (l.details) {
+                  <p class="mt-0.5 text-[11px] text-[#8b6a3e]" dir="auto">{{ l.details }}</p>
+                }
+              </div>
+            } @empty {
+              <p class="py-8 text-center text-xs text-[#9b805c]">
+                No activity logs found.
+              </p>
+            }
           </div>
         </div>
       }
@@ -405,7 +763,7 @@
         </div>
       }
 
-      <!-- AUDIO WISHES / VOICE NOTES TAB -->
+      <!-- AUDIO WISHES TAB -->
       @if (activeTab() === 'voice') {
         <div class="rounded-2xl border border-[#8b6a3e]/20 bg-[#faf7f4] p-5">
           <div class="grid gap-3 md:grid-cols-2">

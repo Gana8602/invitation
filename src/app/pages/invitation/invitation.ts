@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SupabaseService } from '../../services/supabase.service';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PublicInvitationInfo, SupabaseService } from '../../services/supabase.service';
 
 interface TimelineItem {
   arTitle: string;
@@ -26,46 +27,32 @@ interface LocalVoiceNote {
 
 @Component({
   selector: 'app-invitation',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './invitation.html',
   styleUrl: './invitation.css',
 })
 export class InvitationComponent implements AfterViewInit, OnDestroy {
   private readonly supabase = inject(SupabaseService);
+  private readonly route = inject(ActivatedRoute);
 
-  @ViewChild('shellRef') shellRef?: ElementRef<HTMLElement>;
-  @ViewChild('coverSection') coverSection?: ElementRef<HTMLElement>;
+  @ViewChild('coverStage') coverStage?: ElementRef<HTMLElement>;
   @ViewChild('introLogo') introLogo?: ElementRef<HTMLImageElement>;
-  @ViewChild('travelCar') travelCar?: ElementRef<HTMLImageElement>;
-  @ViewChild('parkedCar') parkedCar?: ElementRef<HTMLImageElement>;
+  @ViewChild('coverCar') coverCar?: ElementRef<HTMLImageElement>;
   @ViewChild('coverTexts') coverTexts?: ElementRef<HTMLElement>;
-  @ViewChild('sec2Content') sec2Content?: ElementRef<HTMLElement>;
-  @ViewChild('sec3Content') sec3Content?: ElementRef<HTMLElement>;
-  @ViewChild('sec4Content') sec4Content?: ElementRef<HTMLElement>;
-  @ViewChild('secVoiceContent') secVoiceContent?: ElementRef<HTMLElement>;
-  @ViewChild('sec5Content') sec5Content?: ElementRef<HTMLElement>;
+  @ViewChild('flowerLeft') flowerLeft?: ElementRef<HTMLImageElement>;
+  @ViewChild('flowerRight') flowerRight?: ElementRef<HTMLImageElement>;
 
-  protected readonly isOpened = signal(false);
   protected readonly hasStarted = signal(false);
+  protected readonly scrollUnlocked = signal(false);
   protected readonly isMuted = signal(false);
 
-  // Travelling car (car1.png)
-  protected readonly carTransform = signal('translate3d(0, -120%, 0)');
-  protected readonly travelCarOpacity = signal(0);
-
-  // Parked car (car.png) & speech bubble at the end
-  protected readonly parkedCarOpacity = signal(0);
-  protected readonly showBubble = signal(false);
-
-  // Logo & section content masks
+  // Cover car & opposite-moving side flowers
+  protected readonly carTransform = signal('translate3d(-50%, -130%, 0)');
+  protected readonly carOpacity = signal(0);
+  protected readonly flowersTransform = signal('translate3d(0, 0px, 0)');
   protected readonly logoOpacity = signal(1);
   protected readonly logoClip = signal('inset(0% 0 0 0)');
   protected readonly coverTextsClip = signal('inset(0 0 100% 0)');
-  protected readonly sec2Clip = signal('inset(0 0 100% 0)');
-  protected readonly sec3Clip = signal('inset(0 0 100% 0)');
-  protected readonly sec4Clip = signal('inset(0 0 100% 0)');
-  protected readonly secVoiceClip = signal('inset(0 0 100% 0)');
-  protected readonly sec5Clip = signal('inset(0 0 100% 0)');
 
   // Countdown state
   protected readonly days = signal('00');
@@ -73,17 +60,24 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   protected readonly minutes = signal('00');
   protected readonly seconds = signal('00');
 
+  // Personalized invite token state (/?invite=<token>)
+  protected inviteToken = '';
+  protected readonly inviteInfo = signal<PublicInvitationInfo | null>(null);
+  protected readonly inviteLoading = signal(false);
+  protected readonly showNamesModal = signal(false);
+  protected attendeeNames: string[] = [];
+
   // RSVP state
   protected rsvpName = '';
   protected rsvpPhone = '';
   protected rsvpStatus: 'confirmed' | 'declined' = 'confirmed';
-  protected guestCount = 2;
+  protected guestCount = 1;
   protected rsvpNote = '';
   protected readonly rsvpSubmitting = signal(false);
   protected readonly rsvpConfirmed = signal(false);
   protected readonly rsvpError = signal('');
 
-  // Guest Book state (shows only wishes sent by this visitor in their session)
+  // Guest Book state (private: shows only wishes sent by this visitor in their session)
   protected wishName = '';
   protected wishMessage = '';
   protected readonly wishSubmitting = signal(false);
@@ -100,12 +94,12 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   protected readonly voiceError = signal('');
   protected readonly voiceNotes = signal<LocalVoiceNote[]>([]);
 
+  // Ordered timeline matching card segments/amjad and noor-04.png
   protected readonly timeline: TimelineItem[] = [
     { arTitle: 'الاستقبال', enTitle: 'Reception', time: '7:00 PM', icon: 'assets/icon-reception.png' },
     { arTitle: 'زفة العروس', enTitle: 'Grand Entrance', time: '8:00 PM', icon: 'assets/icon-entrance.png' },
     { arTitle: 'البوفيه', enTitle: 'Dinner', time: '10:00 PM', icon: 'assets/icon-dinner.png' },
     { arTitle: 'قص الكيكة', enTitle: 'Cake Show', time: '11:00 PM', icon: 'assets/icon-cake.png' },
-    { arTitle: 'التصوير', enTitle: 'Photography', time: '12:00 AM', icon: 'assets/icon-photography.png' },
   ];
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
@@ -114,45 +108,94 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   private audioChunks: Blob[] = [];
   private bgAudio: HTMLAudioElement | null = null;
   private rafId: number | null = null;
-  private userScrolled = false;
+  private revealObserver: IntersectionObserver | null = null;
   private readonly weddingDate = new Date('2027-01-14T19:00:00+03:00').getTime();
-
-  private readonly onUserScrollInterrupt = (): void => {
-    this.userScrolled = true;
-  };
 
   constructor() {
     this.updateCountdown();
     this.countdownTimer = setInterval(() => this.updateCountdown(), 1000);
-  }
-
-  ngAfterViewInit(): void {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('wheel', this.onUserScrollInterrupt, { passive: true });
-      window.addEventListener('touchstart', this.onUserScrollInterrupt, { passive: true });
-      this.preloadAssets();
+    const token = this.route.snapshot.queryParamMap.get('invite');
+    if (token) {
+      this.inviteToken = token;
+      this.loadInvite(token);
     }
   }
 
-  private preloadAssets(): void {
-    const urls = [
-      'assets/car1.webp',
-      'assets/car.webp',
-      'assets/bg-invitation.webp',
-      'assets/bg-details.webp',
-      'assets/bg-rsvp.webp',
-      'assets/bg-footer.webp',
-      'assets/floral-divider.webp',
-      'assets/icon-reception.png',
-      'assets/icon-entrance.png',
-      'assets/icon-dinner.png',
-      'assets/icon-cake.png',
-      'assets/icon-photography.png',
-    ];
-    for (const url of urls) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
+  private async loadInvite(token: string): Promise<void> {
+    this.inviteLoading.set(true);
+    const info = await this.supabase.getInvitationByToken(token);
+    this.inviteLoading.set(false);
+    if (info) {
+      this.inviteInfo.set(info);
+      this.guestCount = Math.min(info.max_guests, info.requested_count ?? 1);
+      this.rsvpName = info.primary_guest_name;
+    }
+  }
+
+  protected allowedCounts(): number[] {
+    const max = this.inviteInfo()?.max_guests ?? 6;
+    return Array.from({ length: max }, (_, i) => i + 1);
+  }
+
+  protected openNamesPopup(): void {
+    const info = this.inviteInfo();
+    if (!info) return;
+    const count = Math.max(1, Math.min(info.max_guests, Number(this.guestCount) || 1));
+    this.rsvpError.set('');
+    this.attendeeNames = Array.from({ length: count }, (_, i) => {
+      if (i === 0) return info.attendee_names?.[0] || info.primary_guest_name;
+      return info.attendee_names?.[i] || '';
+    });
+    this.showNamesModal.set(true);
+  }
+
+  protected closeNamesPopup(): void {
+    this.showNamesModal.set(false);
+  }
+
+  protected trackByIndex(index: number): number {
+    return index;
+  }
+
+  protected async submitTokenRsvp(): Promise<void> {
+    const info = this.inviteInfo();
+    if (!info || !this.inviteToken) return;
+    const trimmed = this.attendeeNames.map((n) => n.trim());
+    if (trimmed.some((n) => !n)) {
+      this.rsvpError.set('Please enter all attendee names / يرجى إدخال جميع الأسماء');
+      return;
+    }
+
+    this.rsvpError.set('');
+    this.rsvpSubmitting.set(true);
+    const { error } = await this.supabase.submitInvitationRsvp({
+      token: this.inviteToken,
+      count: trimmed.length,
+      names: trimmed,
+      note: this.rsvpNote,
+    });
+    this.rsvpSubmitting.set(false);
+
+    if (error) {
+      this.rsvpError.set(error);
+      return;
+    }
+
+    this.inviteInfo.set({
+      ...info,
+      status: 'requested',
+      requested_count: trimmed.length,
+      attendee_names: trimmed,
+    });
+    this.showNamesModal.set(false);
+    this.rsvpConfirmed.set(true);
+  }
+
+  ngAfterViewInit(): void {
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+      this.preloadAssets();
+      this.setupWidgetReveals();
     }
   }
 
@@ -167,36 +210,49 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
       this.bgAudio = null;
     }
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('wheel', this.onUserScrollInterrupt);
-      window.removeEventListener('touchstart', this.onUserScrollInterrupt);
+    this.revealObserver?.disconnect();
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
     }
   }
 
   protected openInvitation(): void {
     if (this.hasStarted()) return;
-    this.isOpened.set(true);
     this.hasStarted.set(true);
+    this.scrollUnlocked.set(false);
+    this.setBodyScrollLocked(true);
+    this.resetWidgetReveals();
     this.playBackgroundAudio();
 
     setTimeout(() => {
-      this.startJourney();
-    }, 50);
+      this.runCoverAnimation();
+    }, 40);
   }
 
   protected replayIntro(): void {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+    this.scrollUnlocked.set(false);
+    this.setBodyScrollLocked(true);
+    this.resetWidgetReveals();
+
     if (this.bgAudio) {
       this.bgAudio.currentTime = 0;
       if (!this.isMuted()) {
         this.bgAudio.play().catch(() => {});
       }
     }
+
     setTimeout(() => {
-      this.startJourney();
-    }, 50);
+      this.runCoverAnimation();
+    }, 40);
+  }
+
+  protected scrollToInvitation(): void {
+    if (!this.scrollUnlocked()) return;
+    const el = document.getElementById('invitation-section');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected toggleAudio(): void {
@@ -341,6 +397,68 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
     return `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
   }
 
+  private setBodyScrollLocked(locked: boolean): void {
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+  }
+
+  private setupWidgetReveals(): void {
+    if (typeof IntersectionObserver === 'undefined' || typeof document === 'undefined') return;
+    this.revealObserver?.disconnect();
+
+    this.revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            this.revealObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    document.querySelectorAll('.reveal-widget').forEach((el) => {
+      this.revealObserver?.observe(el);
+    });
+  }
+
+  private resetWidgetReveals(): void {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('.reveal-widget.is-visible').forEach((el) => {
+      el.classList.remove('is-visible');
+    });
+    this.setupWidgetReveals();
+  }
+
+  private preloadAssets(): void {
+    const urls = [
+      'assets/car-drive.webp',
+      'assets/car.webp',
+      'assets/flowers-left.webp',
+      'assets/flowers-right.webp',
+      'assets/flowers-sec3.webp',
+      'assets/flowers-sec4.webp',
+      'assets/flowers-sec5.webp',
+      'assets/flowers-sec6-top.webp',
+      'assets/flowers-sec6-corner.webp',
+      'assets/blessing-top.webp',
+      'assets/names-gold.webp',
+      'assets/monogram-full.webp',
+      'assets/floral-divider.webp',
+      'assets/icon-reception.png',
+      'assets/icon-entrance.png',
+      'assets/icon-dinner.png',
+      'assets/icon-cake.png',
+    ];
+    for (const url of urls) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    }
+  }
+
   private playBackgroundAudio(): void {
     if (typeof Audio === 'undefined') return;
     if (!this.bgAudio) {
@@ -352,167 +470,95 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
     this.bgAudio.play().catch(() => {});
   }
 
-  private startJourney(): void {
+  /**
+   * Slow cover drop animation:
+   * - Scroll stays locked until the car completely hides below the bottom of the cover.
+   * - Side flowers glide upwards at the exact same speed/progress as the car moves down.
+   * - Monogram logo disappears strictly where the car front reaches.
+   * - Segment 2 texts reveal strictly behind the car rear.
+   */
+  private runCoverAnimation(): void {
     if (typeof requestAnimationFrame === 'undefined') return;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-    }
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
 
-    this.userScrolled = false;
     this.logoOpacity.set(1);
     this.logoClip.set('inset(0% 0 0 0)');
-    this.travelCarOpacity.set(1);
-    this.parkedCarOpacity.set(0);
-    this.showBubble.set(false);
     this.coverTextsClip.set('inset(0 0 100% 0)');
-    this.sec2Clip.set('inset(0 0 100% 0)');
-    this.sec3Clip.set('inset(0 0 100% 0)');
-    this.sec4Clip.set('inset(0 0 100% 0)');
-    this.secVoiceClip.set('inset(0 0 100% 0)');
-    this.sec5Clip.set('inset(0 0 100% 0)');
+    this.flowersTransform.set('translate3d(0, 0px, 0)');
+    this.carOpacity.set(1);
 
-    const TOTAL_DRIVE_MS = 13200;
-    const CROSSFADE_MS = 380;
-    const DRIFT_START = 0.86;
-    const SCALE_START = 0.72;
-
+    const DRIVE_MS = 7800;
     const easeInOutSine = (t: number): number => -(Math.cos(Math.PI * t) - 1) / 2;
-    const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
-
     let startTime: number | null = null;
-
-    const computeClipBehind = (
-      el: HTMLElement | undefined,
-      shellTop: number,
-      carRearY: number
-    ): string => {
-      if (!el) return 'inset(0 0 100% 0)';
-      const r = el.getBoundingClientRect();
-      const top = r.top - shellTop;
-      const bottom = r.bottom - shellTop;
-      if (bottom <= top) return 'inset(0 0 0% 0)';
-      const ratio = Math.max(0, Math.min(1, (carRearY - top) / (bottom - top)));
-      return `inset(0 0 ${((1 - ratio) * 100).toFixed(2)}% 0)`;
-    };
 
     const tick = (now: number): void => {
       if (startTime === null) startTime = now;
       const elapsed = now - startTime;
 
-      const shell = this.shellRef?.nativeElement;
+      const stage = this.coverStage?.nativeElement;
       const logoEl = this.introLogo?.nativeElement;
-      const carEl = this.travelCar?.nativeElement;
-      const parkedEl = this.parkedCar?.nativeElement;
+      const carEl = this.coverCar?.nativeElement;
+      const textsEl = this.coverTexts?.nativeElement;
+      const flowerLeftEl = this.flowerLeft?.nativeElement;
 
-      if (!shell || !logoEl || !carEl || !parkedEl) {
+      if (!stage || !logoEl || !carEl || !textsEl) {
         this.rafId = requestAnimationFrame(tick);
         return;
       }
 
-      const shellRect = shell.getBoundingClientRect();
-      const shellTop = shellRect.top;
-      const shellW = shellRect.width;
-      const shellH = shellRect.height;
+      const stageRect = stage.getBoundingClientRect();
+      const stageH = stageRect.height;
+      const carH = carEl.offsetHeight || stageH * 0.6;
 
-      const carW = carEl.offsetWidth || shellW * 0.56;
-      const carH = carEl.offsetHeight || carW * 1.33;
+      // Car drives from completely above the cover to completely hidden below the cover
+      const startY = -carH - 24;
+      const endY = stageH + 24;
+      const travelDistance = endY - startY;
 
-      const parkRect = parkedEl.getBoundingClientRect();
-      const parkCenterX = parkRect.left - shellRect.left + parkRect.width / 2;
-      const parkCenterY = parkRect.top - shellTop + parkRect.height / 2;
-      const parkUnrotatedW = parkedEl.offsetWidth || 176;
+      const t = Math.max(0, Math.min(1, elapsed / DRIVE_MS));
+      const p = easeInOutSine(t);
+      const carY = startY + travelDistance * p;
 
-      const startX = (shellW - carW) / 2;
-      const startY = -carH - 16;
-      const endX = parkCenterX - carW / 2;
-      const endY = parkCenterY - carH / 2;
-      const endScale = (parkUnrotatedW / (carW * 0.78)) * 0.88;
-      const endAngle = -23;
+      this.carTransform.set(`translate3d(-50%, ${carY.toFixed(1)}px, 0)`);
 
-      const driftStartY = Math.max(shellH * 0.78, endY - carH * 0.55);
+      // Side flowers glide upwards smoothly at the same speed as the car
+      const flowerH = flowerLeftEl?.offsetHeight || stageH * 2;
+      const maxFlowerShift = Math.max(stageH * 0.65, flowerH - stageH);
+      const flowerShift = Math.min(maxFlowerShift, travelDistance * 0.52) * p;
+      this.flowersTransform.set(`translate3d(0, ${(-flowerShift).toFixed(1)}px, 0)`);
 
-      const driveT = Math.max(0, Math.min(1, elapsed / TOTAL_DRIVE_MS));
-
-      let carX = startX;
-      let carY = startY;
-      let carAngle = 0;
-      let carScale = 1;
-
-      if (driveT >= SCALE_START) {
-        const st = easeInOutSine((driveT - SCALE_START) / (1 - SCALE_START));
-        carScale = 1 + (endScale - 1) * st;
-      }
-
-      if (driveT < DRIFT_START) {
-        const cruiseT = easeInOutSine(driveT / DRIFT_START);
-        carX = startX;
-        carY = startY + (driftStartY - startY) * cruiseT;
-      } else {
-        const u = (driveT - DRIFT_START) / (1 - DRIFT_START);
-        const ue = easeOutCubic(u);
-        carX = startX + (endX - startX) * ue;
-        carY = driftStartY + (endY - driftStartY) * ue;
-        const swing = Math.sin(u * Math.PI) * -11;
-        carAngle = endAngle * ue + swing;
-      }
-
-      this.carTransform.set(
-        `translate3d(${carX.toFixed(1)}px, ${carY.toFixed(1)}px, 0) rotate(${carAngle.toFixed(2)}deg) scale(${carScale.toFixed(3)})`
-      );
-
+      // Wipe monogram logo strictly where car front bumper reaches
       const logoRect = logoEl.getBoundingClientRect();
-      const logoTop = logoRect.top - shellTop;
-      const logoBottom = logoRect.bottom - shellTop;
-      const carFrontY = carY + carH * 0.86;
-      const carRearY = carY + carH * 0.14;
+      const logoTop = logoRect.top - stageRect.top;
+      const logoBottom = logoRect.bottom - stageRect.top;
+      const carFrontY = carY + carH * 0.94;
+      const carRearY = carY + carH * 0.08;
 
       if (logoBottom > logoTop) {
-        const logoEraseRatio = Math.max(0, Math.min(1, (carFrontY - logoTop) / (logoBottom - logoTop)));
-        this.logoClip.set(`inset(${(logoEraseRatio * 100).toFixed(2)}% 0 0 0)`);
-        if (logoEraseRatio >= 1) {
-          this.logoOpacity.set(0);
-        }
+        const eraseRatio = Math.max(0, Math.min(1, (carFrontY - logoTop) / (logoBottom - logoTop)));
+        this.logoClip.set(`inset(${(eraseRatio * 100).toFixed(2)}% 0 0 0)`);
+        if (eraseRatio >= 1) this.logoOpacity.set(0);
       }
 
-      this.coverTextsClip.set(computeClipBehind(this.coverTexts?.nativeElement, shellTop, carRearY));
-      this.sec2Clip.set(computeClipBehind(this.sec2Content?.nativeElement, shellTop, carRearY));
-      this.sec3Clip.set(computeClipBehind(this.sec3Content?.nativeElement, shellTop, carRearY));
-      this.sec4Clip.set(computeClipBehind(this.sec4Content?.nativeElement, shellTop, carRearY));
-      this.secVoiceClip.set(computeClipBehind(this.secVoiceContent?.nativeElement, shellTop, carRearY));
-
-      if (driveT >= DRIFT_START) {
-        const s5Progress = Math.min(1, (driveT - DRIFT_START) / 0.12);
-        const currentS5 = computeClipBehind(this.sec5Content?.nativeElement, shellTop, carRearY);
-        this.sec5Clip.set(s5Progress >= 1 ? 'inset(0 0 0% 0)' : currentS5);
-      } else {
-        this.sec5Clip.set(computeClipBehind(this.sec5Content?.nativeElement, shellTop, carRearY));
+      // Reveal Segment 2 texts strictly behind the car rear bumper
+      const textsRect = textsEl.getBoundingClientRect();
+      const textsTop = textsRect.top - stageRect.top;
+      const textsBottom = textsRect.bottom - stageRect.top;
+      if (textsBottom > textsTop) {
+        const revealRatio = Math.max(0, Math.min(1, (carRearY - textsTop) / (textsBottom - textsTop)));
+        this.coverTextsClip.set(`inset(0 0 ${((1 - revealRatio) * 100).toFixed(2)}% 0)`);
       }
 
-      if (!this.userScrolled && typeof window !== 'undefined') {
-        const docCarCenter = shellTop + window.scrollY + carY + carH * 0.48;
-        const targetScroll = Math.max(
-          0,
-          Math.min(
-            document.documentElement.scrollHeight - window.innerHeight,
-            docCarCenter - window.innerHeight * 0.48
-          )
-        );
-        window.scrollTo({ top: targetScroll, behavior: 'auto' });
-      }
-
-      if (elapsed < TOTAL_DRIVE_MS) {
-        this.rafId = requestAnimationFrame(tick);
-      } else if (elapsed < TOTAL_DRIVE_MS + CROSSFADE_MS) {
-        const cf = (elapsed - TOTAL_DRIVE_MS) / CROSSFADE_MS;
-        this.travelCarOpacity.set(1 - cf);
-        this.parkedCarOpacity.set(cf);
-        this.sec5Clip.set('inset(0 0 0% 0)');
+      if (t < 1) {
         this.rafId = requestAnimationFrame(tick);
       } else {
-        this.travelCarOpacity.set(0);
-        this.parkedCarOpacity.set(1);
-        this.sec5Clip.set('inset(0 0 0% 0)');
-        this.showBubble.set(true);
+        // Car is now completely hidden below the cover -> unlock scrolling!
+        this.carOpacity.set(0);
+        this.logoOpacity.set(0);
+        this.logoClip.set('inset(100% 0 0 0)');
+        this.coverTextsClip.set('inset(0 0 0% 0)');
+        this.scrollUnlocked.set(true);
+        this.setBodyScrollLocked(false);
         this.rafId = null;
       }
     };
