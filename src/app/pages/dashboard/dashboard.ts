@@ -254,6 +254,10 @@ export class DashboardComponent {
     const link = `${this.baseUrl()}/?invite=${encodeURIComponent(inv.invite_token)}`;
     const msg =
       `السيدة منار ربيع الملاحي والسيدة نائلة شكري الملاحي تتشرفان بدعوتكم لحضور حفل زفاف أمجد ونور 💍\n\n` +
+      `عزيزي/عزيزتي ${inv.primary_guest_name}،\n` +
+      `ندعوكم بكل سرور لحضور حفل زفاف أمجد ونور يوم الخميس ١٤ يناير ٢٠٢٧ في فندق ريكسوس الخليج الدوحة.\n` +
+      `عدد المقاعد المحجوزة لكم: حتى ${inv.max_guests} ضيف.\n\n` +
+      `افتح دعوتك الخاصة وأكد حضورك:\n\n` +
       `Dear ${inv.primary_guest_name},\n` +
       `You are cordially invited to the wedding of Amjad & Noor on Thursday, 14 January 2027 at Rixos Gulf Hotel Doha.\n` +
       `Seats reserved for you: up to ${inv.max_guests} guest(s).\n\n` +
