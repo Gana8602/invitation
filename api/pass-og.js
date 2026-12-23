@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const token = String(req.query.token || '').trim();
   let title = 'Amjad & Noor — Wedding Entry Pass';
   let description = 'Thursday, 14 January 2027 · 7:00 PM · Rixos Gulf Hotel Doha';
-  let imageUrl = `${SITE_URL}/assets/og-preview.jpg`;
+  let imageUrl = `${SITE_URL}/assets/og-preview.jpeg`;
   const pageUrl = `${SITE_URL}/pass/${encodeURIComponent(token)}`;
 
   if (token) {
