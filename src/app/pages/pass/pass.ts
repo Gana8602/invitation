@@ -65,14 +65,7 @@ import { PublicPassBundle, SupabaseService } from '../../services/supabase.servi
 
               <div class="flex items-start justify-between gap-2 border-t border-[#8b6a3e]/15 pt-2">
                 <span class="font-semibold text-[#8b6a3e]">Number of Accompanying Guests · عدد المرافقين</span>
-                <div class="text-right">
-                  <p class="font-bold text-[#6d5439]">{{ bundle()!.accompanying_guests.length }}</p>
-                  @if (bundle()!.accompanying_guests.length > 0) {
-                    <p class="text-[11px] font-medium text-[#6d5439]" dir="auto">
-                      {{ bundle()!.accompanying_guests.join('، ') }}
-                    </p>
-                  }
-                </div>
+                <span class="font-bold text-[#6d5439]">{{ bundle()!.accompanying_guests.length }}</span>
               </div>
 
               <div class="flex items-center justify-between border-t border-[#8b6a3e]/15 pt-2">
@@ -207,15 +200,8 @@ export class PassComponent implements OnInit {
 
     y += 38;
     ctx.fillStyle = '#8b6a3e';
-    ctx.font = '600 17px Tajawal, sans-serif';
+    ctx.font = '600 18px Tajawal, sans-serif';
     ctx.fillText(`Number of Accompanying Guests · عدد المرافقين: ${data.accompanying_guests.length}`, W / 2, y);
-    if (data.accompanying_guests.length > 0) {
-      y += 28;
-      ctx.fillStyle = '#6d5439';
-      ctx.font = '600 21px Tajawal, sans-serif';
-      const accLine = data.accompanying_guests.join(' · ');
-      ctx.fillText(accLine.length > 42 ? accLine.slice(0, 42) + '…' : accLine, W / 2, y);
-    }
 
     y += 42;
     ctx.fillStyle = '#7c5c33';

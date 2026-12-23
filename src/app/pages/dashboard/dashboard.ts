@@ -277,18 +277,17 @@ export class DashboardComponent {
     const cleanPhone = this.cleanPhone(inv.phone);
 
     const msg =
-      `مرحباً ${inv.primary_guest_name} 🤍\n` +
-      `تم تأكيد حضوركم لحفل زفاف أمجد ونور.\n` +
-      `• الضيف الرئيسي: ${inv.primary_guest_name}\n` +
-      `• عدد المرافقين: ${accompanying.length}` +
-      (accompanying.length > 0 ? ` (${accompanying.join('، ')})` : '') +
-      `\n• الإجمالي: ${totalGuests}\n\n` +
-      `Welcome ${inv.primary_guest_name}! Your attendance is confirmed.\n` +
-      `• Primary Guest: ${inv.primary_guest_name}\n` +
-      `• Number of Accompanying Guests: ${accompanying.length}` +
-      (accompanying.length > 0 ? ` (${accompanying.join(', ')})` : '') +
-      `\n• Total: ${totalGuests}\n\n` +
-      `Open the link below to view and save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
+      `مرحباً ${inv.primary_guest_name}\n` +
+      `تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `الضيف الرئيسي: ${inv.primary_guest_name}\n` +
+      `عدد المرافقين: ${accompanying.length}\n` +
+      `الإجمالي: ${totalGuests}\n\n` +
+      `Welcome ${inv.primary_guest_name}!\n` +
+      `Your attendance is confirmed.\n` +
+      `Primary Guest: ${inv.primary_guest_name}\n` +
+      `Number of Accompanying Guests: ${accompanying.length}\n` +
+      `Total: ${totalGuests}\n\n` +
+      `Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
       `${passLink}`;
 
     this.openWhatsApp(cleanPhone, msg);
@@ -494,6 +493,20 @@ export class DashboardComponent {
     const { error } = await this.supabase.deleteVoiceNote(n);
     if (!error) {
       this.voiceNotes.update((list) => list.filter((item) => item.id !== n.id));
+    }
+  }
+
+  protected statusLabel(status: string): string {
+    switch (status) {
+      case 'sent':
+      case 'opened':
+        return 'Invitation Sent';
+      case 'requested':
+        return 'Pending Approval';
+      case 'confirmed':
+        return 'Confirmed (Code Sent)';
+      default:
+        return 'Not Sent';
     }
   }
 

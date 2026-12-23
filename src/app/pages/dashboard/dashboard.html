@@ -447,7 +447,7 @@
                     <td class="py-3 pr-3 font-semibold">{{ inv.max_guests }}</td>
                     <td class="py-3 pr-3">
                       <span
-                        class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                        class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold"
                         [class.bg-[#8b6a3e]/15]="inv.status === 'created'"
                         [class.text-[#7c5c33]]="inv.status === 'created'"
                         [class.bg-sky-100]="inv.status === 'sent' || inv.status === 'opened'"
@@ -457,7 +457,7 @@
                         [class.bg-emerald-100]="inv.status === 'confirmed'"
                         [class.text-emerald-800]="inv.status === 'confirmed'"
                       >
-                        {{ inv.status }}
+                        {{ statusLabel(inv.status) }}
                       </span>
                       @if (inv.opened_at) {
                         <p class="mt-0.5 text-[9px] text-[#9b805c]">
@@ -466,15 +466,10 @@
                       }
                     </td>
                     <td class="py-3 pr-3">
-                      @if (inv.attendee_names.length > 0) {
-                        <p class="text-[11px] text-[#6d5439]" dir="auto">
-                          {{ inv.attendee_names.join(', ') }}
+                      @if (inv.requested_count) {
+                        <p class="text-[11px] font-semibold text-[#6d5439]">
+                          Total: {{ inv.requested_count }} (Accompanying: {{ inv.requested_count - 1 }})
                         </p>
-                        @if (inv.status === 'confirmed') {
-                          <p class="mt-0.5 text-[10px] text-[#4a6638]">
-                            {{ passesFor(inv.id).length }} QR pass(es)
-                          </p>
-                        }
                       } @else {
                         <span class="text-[#9b805c]">—</span>
                       }
@@ -546,7 +541,7 @@
                     <p class="text-[11px] text-[#8b6a3e]">{{ inv.phone }} · Max {{ inv.max_guests }}</p>
                   </div>
                   <span
-                    class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                    class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
                     [class.bg-[#8b6a3e]/15]="inv.status === 'created'"
                     [class.text-[#7c5c33]]="inv.status === 'created'"
                     [class.bg-sky-100]="inv.status === 'sent' || inv.status === 'opened'"
@@ -556,13 +551,13 @@
                     [class.bg-emerald-100]="inv.status === 'confirmed'"
                     [class.text-emerald-800]="inv.status === 'confirmed'"
                   >
-                    {{ inv.status }}
+                    {{ statusLabel(inv.status) }}
                   </span>
                 </div>
 
-                @if (inv.attendee_names.length > 0) {
-                  <p class="mt-2 rounded-lg bg-[#faf7f4] px-2.5 py-1.5 text-[11px] text-[#6d5439]" dir="auto">
-                    <strong>Guests ({{ inv.attendee_names.length }}):</strong> {{ inv.attendee_names.join(', ') }}
+                @if (inv.requested_count) {
+                  <p class="mt-2 rounded-lg bg-[#faf7f4] px-2.5 py-1.5 text-[11px] font-medium text-[#6d5439]">
+                    Total: <strong>{{ inv.requested_count }}</strong> · Accompanying: <strong>{{ inv.requested_count - 1 }}</strong>
                   </p>
                 }
 

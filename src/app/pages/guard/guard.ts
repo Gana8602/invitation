@@ -141,11 +141,6 @@ import {
                     <p class="text-[10px] text-emerald-300 uppercase">
                       Number of Accompanying Guests · عدد المرافقين: {{ res.accompanying_guests?.length || 0 }}
                     </p>
-                    @if (res.accompanying_guests && res.accompanying_guests.length > 0) {
-                      <p class="mt-0.5 text-sm font-semibold text-white" dir="auto">
-                        {{ res.accompanying_guests.join(' · ') }}
-                      </p>
-                    }
                   </div>
                   <div class="flex items-center justify-between border-t border-emerald-500/25 pt-2">
                     <span class="text-xs font-semibold text-emerald-300">Total · الإجمالي</span>
@@ -238,11 +233,9 @@ import {
                         <p class="font-semibold text-white" dir="auto">
                           {{ g.primary_guest_name }} ({{ g.total_guests || 1 }})
                         </p>
-                        @if (g.accompanying_guests && g.accompanying_guests.length > 0) {
-                          <p class="text-[10px] text-[#b59c7d]" dir="auto">
-                            + {{ g.accompanying_guests.join(', ') }}
-                          </p>
-                        }
+                        <p class="text-[10px] text-[#b59c7d]">
+                          Accompanying: {{ g.accompanying_guests?.length || 0 }}
+                        </p>
                       </div>
                       @if (g.is_used) {
                         <span class="rounded-full bg-red-900/50 px-2.5 py-0.5 text-[10px] font-bold text-red-200">

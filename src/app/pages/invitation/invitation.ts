@@ -177,10 +177,8 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
     if (!info) return;
     const count = Math.max(1, Math.min(info.max_guests, Number(this.guestCount) || 1));
     this.rsvpError.set('');
-    this.attendeeNames = Array.from({ length: count }, (_, i) => {
-      if (i === 0) return info.attendee_names?.[0] || info.primary_guest_name;
-      return info.attendee_names?.[i] || '';
-    });
+    this.rsvpName = info.attendee_names?.[0] || info.primary_guest_name;
+    this.guestCount = count;
     this.showNamesModal.set(true);
   }
 
@@ -195,18 +193,21 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
   protected async submitTokenRsvp(): Promise<void> {
     const info = this.inviteInfo();
     if (!info || !this.inviteToken) return;
-    const trimmed = this.attendeeNames.map((n) => n.trim());
-    if (trimmed.some((n) => !n)) {
-      this.rsvpError.set('Please enter all attendee names / يرجى إدخال جميع الأسماء');
+    const primaryName = this.rsvpName.trim();
+    if (!primaryName) {
+      this.rsvpError.set('Please enter your name / يرجى إدخال الاسم');
       return;
     }
+
+    const count = Math.max(1, Math.min(info.max_guests, Number(this.guestCount) || 1));
+    const namesPayload = [primaryName, ...Array(Math.max(0, count - 1)).fill('Guest')];
 
     this.rsvpError.set('');
     this.rsvpSubmitting.set(true);
     const { error } = await this.supabase.submitInvitationRsvp({
       token: this.inviteToken,
-      count: trimmed.length,
-      names: trimmed,
+      count,
+      names: namesPayload,
       note: this.rsvpNote,
     });
     this.rsvpSubmitting.set(false);
@@ -218,9 +219,10 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
 
     this.inviteInfo.set({
       ...info,
+      primary_guest_name: primaryName,
       status: 'requested',
-      requested_count: trimmed.length,
-      attendee_names: trimmed,
+      requested_count: count,
+      attendee_names: namesPayload,
     });
     this.showNamesModal.set(false);
     this.rsvpConfirmed.set(true);

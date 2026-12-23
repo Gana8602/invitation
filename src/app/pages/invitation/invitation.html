@@ -400,18 +400,18 @@
                   تم إرسال طلب الحضور بنجاح ✓
                 </p>
                 <p class="text-xs text-[#8b6a3e]">
-                  Request received for {{ inv.requested_count }} guest(s):
-                  {{ inv.attendee_names.join(', ') }}
+                  Request received for {{ inv.primary_guest_name }} · Total: {{ inv.requested_count }}
+                  (Accompanying: {{ (inv.requested_count || 1) - 1 }})
                 </p>
                 <p class="text-[10px] text-[#9b805c]">
-                  You will receive your personalized QR passes on WhatsApp once confirmed.
+                  You will receive your personalized QR pass on WhatsApp once confirmed.
                 </p>
                 <button
                   type="button"
                   (click)="openNamesPopup()"
                   class="mt-1 cursor-pointer text-[11px] font-semibold text-[#7c5c33] underline"
                 >
-                  Update Names
+                  Update Attendance
                 </button>
               </div>
             } @else {
@@ -443,8 +443,8 @@
                 (click)="openNamesPopup()"
                 class="mt-3 cursor-pointer rounded-full border border-[#8b6a3e]/60 bg-[#7c5c33] px-7 py-2 text-white transition hover:bg-[#6d5439]"
               >
-                <span class="block text-xs font-bold" dir="rtl">أدخل أسماء الحضور</span>
-                <span class="block text-[10px] opacity-90">Enter Attendee Names</span>
+                <span class="block text-xs font-bold" dir="rtl">تأكيد الحضور</span>
+                <span class="block text-[10px] opacity-90">Confirm Attendance</span>
               </button>
             }
           } @else if (!rsvpConfirmed()) {
@@ -814,31 +814,40 @@
     />
   </section>
 
-  <!-- ATTENDEE NAMES POPUP MODAL (for personalized invite links) -->
+  <!-- CONFIRM ATTENDANCE POPUP MODAL (Main guest name only + counts) -->
   @if (showNamesModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs">
       <div class="w-full max-w-sm rounded-2xl border border-[#8b6a3e]/35 bg-[#faf7f4] p-5 shadow-2xl">
         <div class="mb-3 text-center">
-          <h3 class="text-lg font-bold text-[#6d5439]" dir="rtl">أسماء الحضور</h3>
+          <h3 class="text-lg font-bold text-[#6d5439]" dir="rtl">تأكيد الحضور</h3>
           <p class="text-xs text-[#8b6a3e]">
-            Please enter the name for each of your {{ attendeeNames.length }} guest(s)
+            Confirm your name and attendance count
           </p>
         </div>
 
-        <div class="max-h-60 space-y-2.5 overflow-y-auto pr-1">
-          @for (n of attendeeNames; track trackByIndex($index); let i = $index) {
+        <div class="space-y-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold text-[#6d5439]">
+              Primary Guest · الضيف الرئيسي
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="rsvpName"
+              placeholder="Primary guest name"
+              class="w-full rounded-lg border border-[#8b6a3e]/35 bg-white px-3 py-2 text-xs text-[#6d5439] outline-none focus:border-[#7c5c33]"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 rounded-xl border border-[#8b6a3e]/20 bg-[#e9dfd5]/50 p-3 text-center text-xs">
             <div>
-              <label class="mb-0.5 block text-[11px] font-semibold text-[#6d5439]">
-                Guest {{ i + 1 }} {{ i === 0 ? '(Primary Guest)' : '' }}
-              </label>
-              <input
-                type="text"
-                [(ngModel)]="attendeeNames[i]"
-                [placeholder]="i === 0 ? 'Primary guest name' : 'Enter guest ' + (i + 1) + ' full name'"
-                class="w-full rounded-lg border border-[#8b6a3e]/35 bg-white px-3 py-2 text-xs text-[#6d5439] outline-none focus:border-[#7c5c33]"
-              />
+              <p class="text-[10px] text-[#8b6a3e]">Accompanying · المرافقين</p>
+              <p class="mt-0.5 text-lg font-bold text-[#6d5439]">{{ guestCount > 0 ? guestCount - 1 : 0 }}</p>
             </div>
-          }
+            <div>
+              <p class="text-[10px] text-[#8b6a3e]">Total · الإجمالي</p>
+              <p class="mt-0.5 text-lg font-bold text-[#7c5c33]">{{ guestCount }}</p>
+            </div>
+          </div>
         </div>
 
         <div class="mt-3">
@@ -868,7 +877,7 @@
             [disabled]="rsvpSubmitting()"
             class="flex-1 cursor-pointer rounded-full bg-[#7c5c33] py-2 text-xs font-semibold text-white hover:bg-[#6d5439] disabled:opacity-60"
           >
-            {{ rsvpSubmitting() ? 'Submitting...' : 'Submit Request' }}
+            {{ rsvpSubmitting() ? 'Submitting...' : 'Confirm Attendance' }}
           </button>
         </div>
       </div>
