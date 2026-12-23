@@ -38,7 +38,7 @@ export default async function handler(req, res) {
             : 0;
           title = `Entry Pass: ${data.primary_guest_name} (Total: ${total})`;
           description = `Primary Guest: ${data.primary_guest_name} · Accompanying: ${accCount} · Total: ${total} · Rixos Gulf Hotel Doha`;
-          imageUrl = `${SITE_URL}/api/qr?token=${encodeURIComponent(data.qr_token)}`;
+          imageUrl = `${SITE_URL}/api/qr?token=${encodeURIComponent(data.qr_token)}&total=${total}`;
         }
       }
     } catch {
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
   <meta property="og:image" content="${escapeHtml(imageUrl)}">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="600">
-  <meta property="og:image:height" content="600">
+  <meta property="og:image:height" content="680">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
