@@ -371,12 +371,22 @@ export class DashboardComponent {
 
   protected async resendPassWhatsApp(inv: InvitationRecord): Promise<void> {
     const passLink = `${this.baseUrl()}/pass/${encodeURIComponent(inv.pass_token)}`;
-    const names = (inv.attendee_names ?? []).join(', ');
+    const totalGuests = inv.requested_count || inv.attendee_names?.length || 1;
+    const accompanyingCount = Math.max(0, totalGuests - 1);
     const cleanPhone = this.cleanPhone(inv.phone);
     const msg =
-      `Reminder — Amjad & Noor Wedding Entry Passes\n` +
-      `Guests: ${names}\n` +
-      `Show each person's unique QR pass to security at Rixos Gulf Hotel Doha (valid once):\n${passLink}`;
+      `مرحباً ${inv.primary_guest_name}\n` +
+      `تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `الضيف الرئيسي: ${inv.primary_guest_name}\n` +
+      `عدد المرافقين: ${accompanyingCount}\n` +
+      `الإجمالي: ${totalGuests}\n\n` +
+      `Welcome ${inv.primary_guest_name}!\n` +
+      `Your attendance is confirmed.\n` +
+      `Primary Guest: ${inv.primary_guest_name}\n` +
+      `Number of Accompanying Guests: ${accompanyingCount}\n` +
+      `Total: ${totalGuests}\n\n` +
+      `Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
+      `${passLink}`;
     this.openWhatsApp(cleanPhone, msg);
     await this.supabase.logAction('qr_resent', inv.primary_guest_name, `Resent pass link via WhatsApp`);
     await this.refreshAll();
