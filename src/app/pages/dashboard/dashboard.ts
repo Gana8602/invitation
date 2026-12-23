@@ -287,7 +287,7 @@ export class DashboardComponent {
       `Primary Guest: ${inv.primary_guest_name}\n` +
       `Number of Accompanying Guests: ${accompanying.length}\n` +
       `Total: ${totalGuests}\n\n` +
-      `Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
+      `Open the link below to view and Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
       `${passLink}`;
 
     this.openWhatsApp(cleanPhone, msg);
@@ -385,7 +385,7 @@ export class DashboardComponent {
       `Primary Guest: ${inv.primary_guest_name}\n` +
       `Number of Accompanying Guests: ${accompanyingCount}\n` +
       `Total: ${totalGuests}\n\n` +
-      `Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
+      `Open the link below to view and Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
       `${passLink}`;
     this.openWhatsApp(cleanPhone, msg);
     await this.supabase.logAction('qr_resent', inv.primary_guest_name, `Resent pass link via WhatsApp`);
