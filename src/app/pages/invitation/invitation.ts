@@ -483,7 +483,7 @@ export class InvitationComponent implements AfterViewInit, OnDestroy {
       'assets/blessing-top.webp',
       'assets/names-gold.webp',
       'assets/monogram-full.webp',
-      'assets/floral-divider.webp',
+      'assets/floral-divider.webp?v=2',
       'assets/icon-reception.png',
       'assets/icon-entrance.png',
       'assets/icon-dinner.png',
