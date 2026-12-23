@@ -253,14 +253,11 @@ export class DashboardComponent {
     const cleanPhone = this.cleanPhone(inv.phone);
     const link = `${this.baseUrl()}/?invite=${encodeURIComponent(inv.invite_token)}`;
     const msg =
-      `السيدة منار ربيع الملاحي والسيدة نائلة شكري الملاحي تتشرفان بدعوتكم لحضور حفل زفاف أمجد ونور 💍\n\n` +
-      `عزيزي/عزيزتي ${inv.primary_guest_name}،\n` +
-      `ندعوكم بكل سرور لحضور حفل زفاف أمجد ونور يوم الخميس ١٤ يناير ٢٠٢٧ في فندق ريكسوس الخليج الدوحة.\n` +
-      `عدد المقاعد المحجوزة لكم: حتى ${inv.max_guests} ضيف.\n\n` +
-      `افتح دعوتك الخاصة وأكد حضورك:\n\n` +
-      `Dear ${inv.primary_guest_name},\n` +
-      `You are cordially invited to the wedding of Amjad & Noor on Thursday, 14 January 2027 at Rixos Gulf Hotel Doha.\n` +
-      `Seats reserved for you: up to ${inv.max_guests} guest(s).\n\n` +
+      `السيدة منار ربيع الملاحي والسيدة نائلة شكري الملاحي تتشرفان بدعوتكم لحضور حفل زفاف أمجد ونور يوم الخميس ١٤ يناير ٢٠٢٧ في فندق ريكسوس الخليج الدوحة 💍\n` +
+      `Mrs. Manar Rabi El Malahi and Mrs. Naela Shukri Al-Malahi cordially invite you to the wedding of Amjad & Noor on Thursday, 14 January 2027 at Rixos Gulf Hotel Doha.\n\n` +
+      `عزيزي/عزيزتي ${inv.primary_guest_name}، عدد المقاعد المحجوزة لكم: حتى ${inv.max_guests} ضيف.\n` +
+      `Dear ${inv.primary_guest_name}, seats reserved for you: up to ${inv.max_guests} guest(s).\n\n` +
+      `افتح دعوتك الخاصة وأكد حضورك:\n` +
       `Open your personal invitation & confirm attendance:\n${link}`;
 
     this.openWhatsApp(cleanPhone, msg);
@@ -281,18 +278,16 @@ export class DashboardComponent {
     const cleanPhone = this.cleanPhone(inv.phone);
 
     const msg =
-      `مرحباً ${inv.primary_guest_name}\n` +
-      `تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `مرحباً ${inv.primary_guest_name}، تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `Welcome ${inv.primary_guest_name}, your attendance is confirmed.\n\n` +
       `الضيف الرئيسي: ${inv.primary_guest_name}\n` +
       `عدد المرافقين: ${accompanying.length}\n` +
       `الإجمالي: ${totalGuests}\n\n` +
-      `Welcome ${inv.primary_guest_name}!\n` +
-      `Your attendance is confirmed.\n` +
       `Primary Guest: ${inv.primary_guest_name}\n` +
       `Number of Accompanying Guests: ${accompanying.length}\n` +
       `Total: ${totalGuests}\n\n` +
-      `Open the link below to view and Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
-      `${passLink}`;
+      `افتح الرابط أدناه لعرض وحفظ بطاقة الدخول الموحدة (صالحة للدخول مرة واحدة فقط في فندق ريكسوس الخليج الدوحة):\n` +
+      `Open the link below to view and save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n${passLink}`;
 
     this.openWhatsApp(cleanPhone, msg);
     this.showNotice(`Confirmed ${inv.primary_guest_name} & generated 1 QR pass (Total: ${totalGuests}).`);
@@ -379,18 +374,16 @@ export class DashboardComponent {
     const accompanyingCount = Math.max(0, totalGuests - 1);
     const cleanPhone = this.cleanPhone(inv.phone);
     const msg =
-      `مرحباً ${inv.primary_guest_name}\n` +
-      `تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `مرحباً ${inv.primary_guest_name}، تم تأكيد حضوركم لحفل زفاف أمجد ونور\n` +
+      `Welcome ${inv.primary_guest_name}, your attendance is confirmed.\n\n` +
       `الضيف الرئيسي: ${inv.primary_guest_name}\n` +
       `عدد المرافقين: ${accompanyingCount}\n` +
       `الإجمالي: ${totalGuests}\n\n` +
-      `Welcome ${inv.primary_guest_name}!\n` +
-      `Your attendance is confirmed.\n` +
       `Primary Guest: ${inv.primary_guest_name}\n` +
       `Number of Accompanying Guests: ${accompanyingCount}\n` +
       `Total: ${totalGuests}\n\n` +
-      `Open the link below to view and Save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n` +
-      `${passLink}`;
+      `افتح الرابط أدناه لعرض وحفظ بطاقة الدخول الموحدة (صالحة للدخول مرة واحدة فقط في فندق ريكسوس الخليج الدوحة):\n` +
+      `Open the link below to view and save your single QR entry pass (valid once at Rixos Gulf Hotel Doha):\n${passLink}`;
     this.openWhatsApp(cleanPhone, msg);
     await this.supabase.logAction('qr_resent', inv.primary_guest_name, `Resent pass link via WhatsApp`);
     await this.refreshAll();
