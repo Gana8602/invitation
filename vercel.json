@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/pass/:token",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot).*"
+        }
+      ],
+      "destination": "/api/pass-og?token=:token"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
